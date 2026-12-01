@@ -106,7 +106,7 @@ Ported from the Rust sankhya 2.0.0 crate (9,857 lines, 17 files) to Cyrius at 3.
 - **Benchmarks** — 24 benches in `tests/sankhya.bcyr`: the 16 Rust criterion benches, plus `coptic`, `aztec`, the serial round trip, two searches and three varna renderers.
 - **Consumer bundle** — `dist/sankhya.cyr`, regenerated via `cyrius distlib`.
 - **Deps** — `bayan` (JSON, replaces serde / serde_json, full round-trip), `sakshi` (logging, replaces tracing), and `math` + `ganita` (f64 / extended math) are folded stdlib; `varna` 2.6.0, `itihas` 2.7.0, and `avatara` 2.17.0 are git-tagged sibling deps, always-on for full parity; `net` / `http` come in transitively to satisfy itihas's bundled hoosh HTTP client (unused by sankhya).
-- **Version** — `VERSION` holds `3.3.0`; `cyrius.cyml` derives it via `${file:VERSION}`.
+- **Version** — `VERSION` holds `3.3.1`; `cyrius.cyml` derives it via `${file:VERSION}`.
 
 ### Cyrius idioms
 

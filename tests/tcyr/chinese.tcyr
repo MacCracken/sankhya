@@ -30,6 +30,43 @@ fn rods_str(n) {
     return result_unwrap(r_t, r_v);
 }
 
+# Solve the two- or three-congruence system and return 1 when the result matches want_ok and
+# (on success) want; the CRT reference values come from exact Python big-integer arithmetic.
+fn crt_case(n, a0, m0, a1, m1, a2, m2, want_ok, want) {
+    var pairs = vec_new();
+    vec_push(pairs, crt_pair(a0, m0));
+    vec_push(pairs, crt_pair(a1, m1));
+    if (n > 2) { vec_push(pairs, crt_pair(a2, m2)); }
+    var x = 0;
+    var got = chinese_remainder(pairs, &x);
+    if (got != want_ok) { return 0; }
+    if (got == 1 && x != want) { return 0; }
+    return 1;
+}
+
+# CRT past the old 2^62 bound on the moduli product (3.3.1, roadmap #16): Rust's u128 solved
+# any system with product <= 2^128 - 1; the answer must also fit i64 here.
+fn test_crt_wide() {
+    var i64max = 0x7FFFFFFFFFFFFFFF;
+    var p32a = 4294967291;
+    var p32b = 4294967279;
+    var c1 = crt_case(2, 3549681113, p32a, 2704056666, p32b, 0, 1, 1, 1234567890123456789);
+    ok(c1, "crt: two 32-bit primes (product 2^64)");
+    ok(crt_case(2, 2147483663, p32a, 2147483789, p32b, 0, 1, 0, 0), "crt: answer past 2^63 is None");
+    var e18 = 1000000000000000000;
+    var m61 = 2305843009213693951;
+    ok(crt_case(2, e18, m61, 771686620634, 1099511627689, 0, 1, 1, e18), "crt: 2^61-1 with a 40-bit modulus");
+    var y = 5185524002732710852;
+    ok(crt_case(2, y, i64max, y, i64max - 1, 0, 1, 1, y), "crt: two moduli near 2^63 (product 2^126)");
+    var c5 = crt_case(2, 220029186822682, 666173239354194, 328947055, 723038483, 0, 1, 1, 5652699965107158772);
+    ok(c5, "crt: 50-bit and 30-bit moduli");
+    var c6 = crt_case(3, 5, m61, 5, 4611686018427387847, 5, 4611686018427387817, 0, 0);
+    ok(c6, "crt: product past 2^128 is None, as Rust's checked_mul");
+    ok(crt_case(2, 1, 4611686018427387904, 0, 6, 0, 1, 0, 0), "crt: shared factor past 2^62 is None");
+    ok(crt_case(3, 2, 3, 3, 5, 2, 7, 1, 23), "crt: Sun Tzu still 23");
+    return 0;
+}
+
 # Run every chinese test case and print the assert_summary; returns its exit code.
 fn main() {
     alloc_init();
@@ -166,6 +203,8 @@ fn main() {
     check(chinese_remainder(neg_pairs, crt_out), 0, "CRT [(-3, 5)] -> None");
     var nr_t, nr_v = to_unicode_rods(0 - 5);
     check(sk_result_code(nr_t, nr_v), SKE_INVALID_BASE, "to_unicode_rods(-5) -> InvalidBase");
+
+    test_crt_wide();
 
     return assert_summary();
 }

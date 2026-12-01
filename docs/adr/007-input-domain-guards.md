@@ -66,3 +66,16 @@ exactly as before. In detail:
   Rust could not produce either.
 - **Leave it to callers**: rejected. The zero-panic rule is the library's to keep, and the
   bad values often come from the library's own JSON decoders.
+
+## Addendum (3.3.1)
+
+The parity audit for ADR-011 found inputs this ADR had missed, and 3.3.1 closed them by the
+same rules:
+
+- **Result-returning functions now return Err for a negative input:** `babnum_from_value`,
+  `cuneiform_digit`, `to_greek_numeral` and `meru_prastara`.
+- **`sothic_drift` wraps a negative count** into the previous cycle with `rem_euclid`.
+- **The three total renderers return `""` for a negative n, as documented:**
+  `katapayadi_encode`, `katapayadi_encode_devanagari` and `to_devanagari_digits`.
+- **An out-of-range StarName code no longer aborts.** The lookups return 0, and the two
+  Result-returning functions return Err.

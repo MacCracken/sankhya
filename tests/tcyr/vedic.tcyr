@@ -29,6 +29,21 @@ fn katapayadi_rt(n) {
     return result_unwrap(r_t, r_v);
 }
 
+# Negative inputs (3.3.1, roadmap #18): meru_prastara is Err (it was Ok([[1]])); the three
+# total renderers give "", which no valid n does.
+fn test_vedic_negative() {
+    var m_t, m_v = meru_prastara(0 - 3);
+    ok(is_err_result(m_t), "meru_prastara(-3) err");
+    ok(str_eq_cstr(sk_err_msg(m_v), "Meru Prastara row count must be non-negative"), "meru negative message");
+    check(str_len(katapayadi_encode(0 - 5)), 0, "katapayadi_encode(-5) is empty");
+    check(str_len(katapayadi_encode_devanagari(0 - 5)), 0, "katapayadi_encode_devanagari(-5) is empty");
+    check(str_len(to_devanagari_digits(0 - 5)), 0, "to_devanagari_digits(-5) is empty");
+    check(str_len(to_devanagari_digits(0x8000000000000000)), 0, "to_devanagari_digits(i64::MIN) is empty");
+    ok(str_len(katapayadi_encode(0)) > 0, "katapayadi_encode(0) is not empty");
+    ok(str_len(to_devanagari_digits(0)) > 0, "to_devanagari_digits(0) is not empty");
+    return 0;
+}
+
 # Run every vedic test case and print the assert_summary; returns its exit code.
 fn main() {
     alloc_init();
@@ -171,6 +186,7 @@ fn main() {
     # The cached reverse map gives the same glyphs on repeat calls.
     ok(str_eq(katapayadi_encode_devanagari(21), katapayadi_encode_devanagari(21)), "devanagari cache stable");
 
+    test_vedic_negative();
     return assert_summary();
 }
 

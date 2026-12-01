@@ -1,17 +1,17 @@
 # Development Roadmap
 
-> **Current**: 3.3.0 | **Compiler**: cyrius 6.7.18 | The Rust→Cyrius port finished at 3.0.0
+> **Current**: 3.3.1 | **Compiler**: cyrius 6.7.18 | The Rust→Cyrius port finished at 3.0.0
 
 This file lists open work only. Finished work is in [CHANGELOG.md](../../CHANGELOG.md), and the
 current numbers (lines, suites, assertions, benches) are in [state.md](state.md). Items keep their
-numbers once given. A finished item is removed and its number is not reused: #2 was done in 3.1.2
-and #3 in 3.3.0.
+numbers once given. A finished item is removed and its number is not reused: #2 was done in 3.1.2,
+#3 in 3.3.0, and #16 and #18 in 3.3.1.
 
 ## Backlog
 
 None of it blocks a release. Each item is its own work-loop cycle behind the cleanliness and
-benchmark gates. Rows are in number order. #16 to #22 came out of the parity audit that
-retired `rust-old/` (ADR-011).
+benchmark gates. Rows are in number order. #17 and #19 to #22 came out of the parity audit
+that retired `rust-old/` (ADR-011).
 
 | # | Item | Blocked on | Details |
 |---|------|------------|---------|
@@ -28,9 +28,7 @@ retired `rust-old/` (ADR-011).
 | 13 | **Borrowed-string fields** | — | `&'static str` fields (star names, decan names, Antikythera cycles) accept escaped strings. serde_json's borrowed deserialization refuses them. |
 | 14 | **`sk_f64_display`** | — | Error messages write \|x\| ≥ 1e21 and \|x\| < 1e-6 in exponent form, where Rust's `Display` prints every digit. |
 | 15 | **Persian outside −61..3177 AP** | — | Dates outside jalaali-js's range are extrapolated, as the Rust did. jalaali-js rejects them. |
-| 16 | **CRT range** | — | `chinese_remainder` returns None once the product of the moduli passes 2^62. The Rust's u128 arithmetic solved any system whose answer fits u64. A 128-bit-safe mulmod would close the gap. |
 | 17 | **`SankhyaError` text and JSON** | — | The Rust's thiserror `Display` (`"invalid date: …"`) and its serde derives have no Cyrius counterpart. `SkErr` keeps only the message. `integration.tcyr` tests a codec it defines itself. |
-| 18 | **ADR-007 gaps** | — | Negative inputs to `babnum_from_value`, `cuneiform_digit`, `to_greek_numeral`, `meru_prastara`, `katapayadi_encode*`, `to_devanagari_digits` and `sothic_drift` return a garbage `Ok` or `""`. `star()` aborts on a hand-built out-of-range StarName code. |
 | 19 | **Coverage gate** | — | The Rust CI required 85 % project and 80 % patch coverage (codecov). `cyrius coverage --min <pct>` exists, but nothing gates on it. |
 | 20 | **Dependency policy** | — | The Rust `deny.toml` allowed four licences and refused unknown sources. Every dep here is first-party and pinned in `cyrius.lock`, and `cyrius deny` could keep it that way. |
 | 21 | **Babylonian epoch value vs its doc** | — | `BABYLONIAN_EPOCH_JDN = 1607738.5` is the midnight that starts 1 Oct 312 BCE (Julian), the Macedonian Seleucid epoch. Its doc, in both the Rust and here, says 1 Nisannu SE 1 = 3 Apr 311 BCE, which is JDN 1607923. Settle which epoch the calendar means, then fix the value (an output change, ADR-008 style) or the doc. |

@@ -178,7 +178,8 @@ fn _katapayadi_consonant(d) {
     return "jha";
 }
 
-# Encode n as hyphen-joined consonant syllables, least-significant digit first.
+# Encode n as hyphen-joined consonant syllables, least-significant digit first. Total: a
+# negative n (Rust's u64 could not be) gives "", which no valid n does (0 is "nya"; ADR-007).
 #must_use
 fn katapayadi_encode(n) {
     if (n == 0) { return str_from("nya"); }
@@ -276,14 +277,16 @@ fn katapayadi_decode(s) {
 # binomial coefficients C(n, k).
 # ---------------------------------------------------------------------------
 
-# Build rows 0..rows of Pingala's triangle. Returns Ok(vec of vec<i64>) or an
-# Err on binomial-coefficient overflow. Mirrors the Rust tracing::debug! site.
+# Build rows 0..rows of Pingala's triangle. Returns Ok(vec of vec<i64>), or an Err on
+# binomial-coefficient overflow or a negative row count (Rust's usize could not be;
+# ADR-007). Mirrors the Rust tracing::debug! site.
 #must_use
 fn meru_prastara(rows) {
     var meru_msg = "generating Meru Prastara (Pingala's triangle)";
     var rows_str = str_from_int(rows);
     sk_log_kv(SK_DEBUG, meru_msg, strlen(meru_msg), "rows", 4, str_data(rows_str), str_len(rows_str));
 
+    if (rows < 0) { return sk_fail(SKE_INVALID_BASE, str_from("Meru Prastara row count must be non-negative")); }
     if (rows == 0) { return Ok(vec_new()); }
 
     var triangle = vec_new();
@@ -375,7 +378,8 @@ fn _katapayadi_deva_rev() {
 }
 
 # Katapayadi encoding rendered in Devanagari consonants, space-separated,
-# least-significant digit first. Uses varna's IAST reverse map (IAST -> Deva).
+# least-significant digit first. Uses varna's IAST reverse map (IAST -> Deva). Total: a
+# negative n (Rust's u64 could not be) gives "", which no valid n does (ADR-007).
 #must_use
 fn katapayadi_encode_devanagari(n) {
     var rev = _katapayadi_deva_rev();
@@ -401,7 +405,8 @@ fn katapayadi_encode_devanagari(n) {
     return str_builder_build(sb);
 }
 
-# Render n in Devanagari numeral glyphs (०-९) via varna's numeral system.
+# Render n in Devanagari numeral glyphs (०-९) via varna's numeral system. Total: a negative
+# n (Rust's u64 could not be) gives "", which no valid n does (ADR-007).
 #must_use
 fn to_devanagari_digits(n) {
     var sys = numerals_devanagari_digits();

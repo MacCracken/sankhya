@@ -30,7 +30,7 @@ ported behaviour the Rust 2.0.0 source.
 | `cyrius build src/main.cyr build/sankhya` | Build the smoke-test binary |
 | `CYRIUS_DCE=1 cyrius build src/main.cyr build/sankhya` | Build (dead-code-elimination optimized) |
 | `./build/sankhya` | Run the CLI smoke test |
-| `cyrius test tests/tcyr` | Run the full suite (35 `.tcyr` suites, 2,225 assertions) — expect `35 passed, 0 failed` |
+| `cyrius test tests/tcyr` | Run the full suite (35 `.tcyr` suites, 2,265 assertions) — expect `35 passed, 0 failed` |
 | `cyrius bench tests/sankhya.bcyr` | Run the 24 benchmarks |
 | `cyrius lint <file>` | Lint one file (CI lints every `src/*.cyr`) |
 | `cyrius fmt <file> --check` | Check formatting (`cyrius fmt <file>` rewrites in place) |

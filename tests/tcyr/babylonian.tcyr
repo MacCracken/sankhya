@@ -26,6 +26,20 @@ fn roundtrip_ok(n) {
     return 0;
 }
 
+# Negative digits are Err (3.3.1, roadmap #18): Rust's u8 could not hold them, and the port
+# returned a garbage Ok{tens 0, units -5} and a blank cuneiform digit.
+fn test_negative_digits() {
+    var b_t, b_v = babnum_from_value(0 - 5);
+    ok(is_err_result(b_t), "from_value(-5) err");
+    ok(str_eq_cstr(sk_err_msg(b_v), "Babylonian digit -5 out of range 0..60"), "from_value(-5) message");
+    var c_t, c_v = cuneiform_digit(0 - 1);
+    ok(is_err_result(c_t), "cuneiform_digit(-1) err");
+    ok(sk_err_code(c_v) == SKE_INVALID_BASE, "cuneiform_digit(-1) InvalidBase");
+    var z_t, z_v = babnum_from_value(0);
+    ok(is_ok(z_t), "from_value(0) still ok");
+    return 0;
+}
+
 # Run every babylonian test case and print the assert_summary; returns its exit code.
 fn main() {
     alloc_init();
@@ -231,6 +245,7 @@ fn main() {
     assert_eq(sk_result_code(bd_t, bd_v), SKE_INVALID_DATE, "babylonian day -5 -> InvalidDate");
     ok(str_contains_cstr(babdate_to_str(babdate_new(100, 0 - 1, 1)), "?"), "babdate_to_str(month -1) does not abort");
 
+    test_negative_digits();
     return assert_summary();
 }
 

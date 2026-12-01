@@ -28,6 +28,26 @@ fn tol_init() {
     return 0;
 }
 
+# An out-of-range StarName code (3.3.1, roadmap #18): the lookups return 0 and the two
+# Result-returning functions return Err. All of them aborted in vec_get before.
+fn test_star_code_range() {
+    ok(star_code_valid(0), "star code 0 valid");
+    ok(star_code_valid(19), "star code 19 valid");
+    assert_eq(star_code_valid(20), 0, "star code 20 invalid");
+    assert_eq(star_code_valid(0 - 1), 0, "star code -1 invalid");
+    assert_eq(star(20), 0, "star(20) = 0");
+    assert_eq(star_j2000(0 - 1), 0, "star_j2000(-1) = 0");
+    assert_eq(star_position_at(99, J2000_JDN), 0, "star_position_at(99) = 0");
+    var h_t, h_v = heliacal_rising(25, J2000_JDN, f64_from(30), f64_from(31));
+    ok(is_err_result(h_t), "heliacal_rising(25) err");
+    ok(str_eq_cstr(sk_err_msg(h_v), "unknown star code 25 (expected 0..19)"), "heliacal_rising(25) message");
+    var a_t, a_v = star_rise_azimuth(0 - 1, f64_from(30), J2000_JDN);
+    ok(is_err_result(a_t), "star_rise_azimuth(-1) err");
+    ok(sk_err_code(a_v) == SKE_COMPUTATION, "star_rise_azimuth(-1) Computation");
+    ok(star(0) != 0, "star(0) still a record");
+    return 0;
+}
+
 # Run every astro test case and print the assert_summary; returns its exit code.
 fn main() {
     alloc_init();
@@ -228,6 +248,7 @@ fn main() {
     assert_eq(f64_is_finite(solstice_sunrise_azimuth(f64_from(80), 1)), 1, "solstice azimuth at 80 N finite");
     assert_eq(f64_is_finite(solstice_sunrise_azimuth(f64_from(0 - 80), 0)), 1, "solstice azimuth at 80 S finite");
 
+    test_star_code_range();
     return assert_summary();
 }
 

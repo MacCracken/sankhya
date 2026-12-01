@@ -629,18 +629,37 @@ fn star_catalog() {
 fn star_catalog_len() {
     return vec_len(star_catalog());
 }
-# Catalog Star record for StarName code `name` (shared, not a copy). The code
-# is a vec index: a value outside 0..19 aborts in vec_get.
+# 1 when `name` is a StarName code in the catalog (0..19), else 0. A hand-built code can
+# be anything; the JSON decoders refuse unknown names.
+#must_use
+fn star_code_valid(name) {
+    astro_init();
+    if (name < 0 || name >= vec_len(astro_star_vec)) { return 0; }
+    return 1;
+}
+# Catalog Star record for StarName code `name` (shared, not a copy), or 0 for a code
+# outside 0..19 (it aborted in vec_get before 3.3.1; ADR-007).
 #must_use
 fn star(name) {
-    astro_init();
+    if (star_code_valid(name) == 0) { return 0; }
     return vec_get(astro_star_vec, name);
 }
-# Fresh CelestialCoord with a star's J2000.0 RA (hours) and Dec (degrees).
+# Fresh CelestialCoord with a star's J2000.0 RA (hours) and Dec (degrees), or 0 for a
+# code outside 0..19.
 #must_use
 fn star_j2000(name) {
     var s = star(name);
+    if (s == 0) { return 0; }
     return celestial_new(load64(s + ST_RA), load64(s + ST_DEC));
+}
+# Err(SKE_COMPUTATION) naming an out-of-range StarName code.
+#must_use
+fn _star_code_err(name) {
+    var sb = str_builder_new();
+    str_builder_add_cstr(sb, "unknown star code ");
+    str_builder_add_int(sb, name);
+    str_builder_add_cstr(sb, " (expected 0..19)");
+    return sk_fail(SKE_COMPUTATION, str_builder_build(sb));
 }
 
 # ---------------------------------------------------------------------------
@@ -703,10 +722,11 @@ fn precess_coordinates(coord, from_jdn, to_jdn) {
 }
 
 # A star's position at Julian Day jdn (f64): its J2000.0 catalog coordinates
-# precessed to that date. Returns a fresh CelestialCoord.
+# precessed to that date. Returns a fresh CelestialCoord, or 0 for a code outside 0..19.
 #must_use
 fn star_position_at(name, jdn) {
     var j2000 = star_j2000(name);
+    if (j2000 == 0) { return 0; }
     return precess_coordinates(j2000, J2000_JDN, jdn);
 }
 
@@ -726,10 +746,11 @@ fn arcus_visionis(visual_magnitude) {
 }
 
 # Find the next heliacal rising after jdn_start. Returns Result:
-#   Ok(HeliacalEvent) or Err(SkErr{SKE_COMPUTATION, msg}).
+#   Ok(HeliacalEvent) or Err(SkErr{SKE_COMPUTATION, msg}), also for a star code outside 0..19.
 #must_use
 fn heliacal_rising(name, jdn_start, observer_lat, _observer_lon) {
     astro_init();
+    if (star_code_valid(name) == 0) { return _star_code_err(name); }
     var s = star(name);
     sk_debug("computing heliacal rising", strlen("computing heliacal rising"));
     var min_depression = arcus_visionis(load64(s + ST_MAG));
@@ -808,10 +829,12 @@ fn solstice_sunrise_azimuth(observer_lat, summer) {
     return radians_to_degrees(ganita_f64_acos(cos_az));
 }
 
-# Azimuth where a star rises. Returns Result: Ok(f64 azimuth) or Err.
+# Azimuth where a star rises. Returns Result: Ok(f64 azimuth) or Err (SKE_COMPUTATION for a
+# star that never rises there, or a star code outside 0..19).
 #must_use
 fn star_rise_azimuth(name, observer_lat, jdn) {
     astro_init();
+    if (star_code_valid(name) == 0) { return _star_code_err(name); }
     var coord = star_position_at(name, jdn);
     var lat = degrees_to_radians(observer_lat);
     var dec = degrees_to_radians(load64(coord + CC_DEC));

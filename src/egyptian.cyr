@@ -404,11 +404,14 @@ fn sopdet() {
 }
 
 # Drift in days between the civil calendar and the heliacal rising of Sopdet
-# for a given number of civil years since a Sothic epoch. Resets each cycle.
+# for a given number of civil years since a Sothic epoch. Resets each cycle, so the
+# result is in 0.0..365.25. A negative count (Rust's u32 could not be) is that many
+# years before the epoch: rem_euclid places it in the previous cycle (ADR-007), as
+# sothic_position does for pre-epoch dates.
 #must_use
 fn sothic_drift(years_since_epoch) {
     egy_ensure();
-    var years_in_cycle = years_since_epoch % SOTHIC_CYCLE_CIVIL_YEARS;
+    var years_in_cycle = rem_euclid(years_since_epoch, SOTHIC_CYCLE_CIVIL_YEARS);
     return f64_mul(f64_from(years_in_cycle), SOTHIC_DRIFT_PER_YEAR);
 }
 

@@ -1,6 +1,6 @@
 # 011 — Retire `rust-old/`; read the Rust oracle from the `2.0.0` tag
 
-**Status**: Accepted (after 3.3.0)
+**Status**: Accepted (v3.3.1)
 **Date**: 2026-11-20
 
 ## Context
@@ -56,10 +56,10 @@ the roadmap.
 
 | Area | Rust 2.0.0 | sankhya | Status |
 |------|-----------|---------|--------|
-| `chinese_remainder` | Computes in u128, so it solves any system whose answer fits u64 | Returns None once the product of the moduli passes 2^62 (the `_mulmod` bound) | Gap, roadmap #16 |
+| `chinese_remainder` | Computes in u128, so it solves any system whose answer fits u64 | Until 3.3.1, returned None once the product of the moduli passed 2^62. From 3.3.1 it is exact up to a product of 2^128 − 1, as Rust's `checked_mul` allowed. An answer in 2^63..2^64 is None, because i64 cannot hold it | Fixed in 3.3.1 (roadmap #16); the i64 cap is accepted |
 | `SankhyaError` | thiserror `Display` (`"invalid date: …"`) and serde derives | `SkErr{code, msg}` keeps the message, but there is no prefixed text and no JSON codec | Gap, roadmap #17 |
-| Negative inputs to `babnum_from_value`, `cuneiform_digit`, `to_greek_numeral`, `meru_prastara`, `katapayadi_encode*`, `to_devanagari_digits` and `sothic_drift` | The u32/usize argument types ruled them out | A garbage `Ok` or `""`; `sothic_drift(-4)` is -1.0 | ADR-007 gap, roadmap #18 |
-| `star(code)` with a hand-built out-of-range StarName | Unrepresentable | Aborts in `vec_get`. The decoders refuse unknown names, so only hand-built codes reach it | ADR-007 gap, roadmap #18 |
+| Negative inputs to `babnum_from_value`, `cuneiform_digit`, `to_greek_numeral`, `meru_prastara`, `katapayadi_encode*`, `to_devanagari_digits` and `sothic_drift` | The u32/usize argument types ruled them out | Until 3.3.1, a garbage `Ok` or `""`, and `sothic_drift(-4)` gave -1.0. From 3.3.1 the Result-returning functions return Err, `sothic_drift` wraps into the previous cycle, and the three total renderers document `""` | Fixed in 3.3.1 (roadmap #18) |
+| `star(code)` with a hand-built out-of-range StarName | Unrepresentable | Until 3.3.1 it aborted in `vec_get`. From 3.3.1 the lookups return 0 and `heliacal_rising` / `star_rise_azimuth` return Err; `star_code_valid` checks a code | Fixed in 3.3.1 (roadmap #18) |
 | `isopsephy` | varna 1.0 refused ϛ, ϟ and ϡ | varna ≥ 2 maps them (`"ϛϟϡ"` gives 996) | Accepted |
 | `from_roman` case folding | Unicode `to_uppercase`, so `"ıv"` is 4 | ASCII only, so `"ıv"` is an Err | Accepted |
 | `rod_numeral_to_str(i64::MIN)` | `unsigned_abs` printed the digits | Prints `"-[]"` | Accepted |

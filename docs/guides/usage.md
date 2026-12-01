@@ -167,8 +167,9 @@ var m_t, m_v = meru_prastara(6);         # Ok(6 rows); the last is [1, 5, 10, 10
 ### Chinese mathematics
 
 `chinese_remainder` takes a vec of `crt_pair(remainder, modulus)` records and an out
-pointer. It returns 1 and writes the smallest non-negative solution, or returns 0 (None)
-when the moduli are not pairwise coprime. `magic_square(n)` returns 0 for even n or n < 3.
+pointer. It returns 1 and writes the smallest non-negative solution. It returns 0 (None)
+when the moduli are not pairwise coprime, when their product passes 2^128 − 1 (as Rust's
+u128 did), or when the solution passes 2^63 − 1. `magic_square(n)` returns 0 for even n or n < 3.
 
 ```cyrius
 # Sun Tzu's problem: x = 2 (mod 3), x = 3 (mod 5), x = 2 (mod 7)

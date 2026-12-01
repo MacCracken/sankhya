@@ -21,6 +21,16 @@ fn tols_init() {
     return 0;
 }
 
+# A negative n is Err (3.3.1, roadmap #18); it was Ok("").
+fn test_greek_numeral_negative() {
+    var g_t, g_v = to_greek_numeral(0 - 5);
+    ok(is_err_result(g_t), "to_greek_numeral(-5) err");
+    ok(str_eq_cstr(sk_err_msg(g_v), "negative number has no Greek numeral representation"), "negative message");
+    var m_t, m_v = to_greek_numeral(0x8000000000000000);
+    ok(is_err_result(m_t), "to_greek_numeral(i64::MIN) err");
+    return 0;
+}
+
 # Run every greek test case and print the assert_summary; returns its exit code.
 fn main() {
     alloc_init();
@@ -147,6 +157,7 @@ fn main() {
     ok(is_ok(ep_t), "isopsephy(stigma koppa sampi) ok");
     if (is_ok(ep_t) == 1) { assert_eq(result_unwrap(ep_t, ep_v), 996, "isopsephy(ϛϟϡ) = 996"); }
 
+    test_greek_numeral_negative();
     return assert_summary();
 }
 

@@ -276,10 +276,11 @@ fn _msg_bab_digit(v) {
     return str_builder_build(sb);
 }
 
-# Build a numeral from 0-59. Ok(ptr) or Err(SKE_INVALID_BASE) if value >= 60.
+# Build a numeral from 0-59. Ok(ptr) or Err(SKE_INVALID_BASE) if value >= 60, or negative
+# (Rust's u8 could not be; ADR-007).
 #must_use
 fn babnum_from_value(value) {
-    if (value >= 60) {
+    if (value >= 60 || value < 0) {
         return sk_fail(SKE_INVALID_BASE, _msg_bab_digit(value));
     }
     var p = babnum_new(value / 10, value % 10);
@@ -639,10 +640,10 @@ fn _msg_cune_digit(d) {
 }
 
 # Render a sexagesimal digit (0-59) in cuneiform. " " for 0.
-#   Err(SKE_INVALID_BASE) if digit >= 60.
+#   Err(SKE_INVALID_BASE) if digit >= 60, or negative (Rust's u8 could not be; ADR-007).
 #must_use
 fn cuneiform_digit(digit) {
-    if (digit >= 60) {
+    if (digit >= 60 || digit < 0) {
         return sk_fail(SKE_INVALID_BASE, _msg_cune_digit(digit));
     }
     if (digit == 0) {

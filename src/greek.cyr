@@ -265,11 +265,14 @@ fn isopsephy(word) {
     return Ok(v);
 }
 
-# Greedy additive decomposition of n into Greek alphabetic numerals. Errors on 0
-# or a non-representable remainder.
+# Greedy additive decomposition of n into Greek alphabetic numerals. Errors on 0, a negative
+# n (Rust's u32 could not be; ADR-007) or a non-representable remainder.
 # Rust: pub fn to_greek_numeral(n: u32) -> Result<String>
 #must_use
 fn to_greek_numeral(n) {
+    if (n < 0) {
+        return sk_fail(SKE_INVALID_BASE, str_from("negative number has no Greek numeral representation"));
+    }
     if (n == 0) {
         return sk_fail(SKE_INVALID_BASE, str_from("zero has no Greek numeral representation"));
     }

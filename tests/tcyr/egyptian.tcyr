@@ -13,6 +13,16 @@ fn ok(v, name) { return assert_neq(v, 0, name); }
 # Assert that two values are equal, labelled name in the failure report.
 fn check(v, expected, name) { return assert_eq(v, expected, name); }
 
+# sothic_drift resets every 1461 civil years, so a negative count is that many years
+# before the epoch, in the previous cycle (3.3.1, roadmap #18). It was -1.0 for -4.
+fn test_sothic_drift_negative() {
+    ok(f64_eq(sothic_drift(0 - 4), sothic_drift(1457)), "drift(-4) = drift(1457)");
+    ok(f64_eq(sothic_drift(0 - 4), f64_parse("364.25")), "drift(-4) = 364.25 days");
+    ok(f64_eq(sothic_drift(0 - 1461), f64_from(0)), "drift(-1461) = 0");
+    ok(f64_ge(sothic_drift(0 - 1), f64_from(0)), "drift(-1) >= 0");
+    return 0;
+}
+
 # Run every egyptian test case and print the assert_summary; returns its exit code.
 fn main() {
     alloc_init();
@@ -161,6 +171,7 @@ fn main() {
     var s8_t, s8_v = next_sopdet_rising(f64_from(2451545), f64_from(61));
     if (is_ok(s8_t) == 0) { ok(str_contains_cstr(sk_err_msg(s8_v), "latitude 61 "), "integral latitude prints as 61"); }
 
+    test_sothic_drift_negative();
     return assert_summary();
 }
 

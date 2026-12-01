@@ -7,15 +7,52 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-**`rust-old/` is retired** (ADR-011). Its files are byte-identical to the crate at the `2.0.0`
-tag, which is now where the parity oracle is read: `git show 2.0.0:src/<module>.rs`. A parity
-audit found that every Rust public item (307), test (418), data table and example has a Cyrius
-counterpart, and that nothing outside the directory read it. The docs sweep that goes with it
-leaves the roadmap with open items only. 35 suites: 2,225 assertions (was 2,179), plus 31 in
-`tests/foundation.tcyr` (was 22), 0 failed.
+## [3.3.1] — 2026-12-01
+
+**`rust-old/` is retired, and two parity gaps found on the way out are closed** (ADR-011).
+`rust-old/` was byte-identical to the crate at the `2.0.0` tag, so the parity oracle is now
+read from there: `git show 2.0.0:src/<module>.rs`. A parity audit found that every Rust
+public item (307), test (418), data table and example has a Cyrius counterpart, and that
+nothing outside the directory read it.
+
+The two sankhya-side gaps it found are fixed. `chinese_remainder` now solves systems with a
+moduli product up to 2^128 − 1, as Rust's u128 did (#16), and the inputs ADR-007 had missed
+no longer give a garbage `Ok` or abort (#18). The docs sweep leaves the roadmap with open
+items only. Both output dumps (8,431 lines) are byte-identical to 3.3.0; only the inputs the
+fixes target give different results.
+
+35 suites: 2,265 assertions (was 2,179), plus 31 in `tests/foundation.tcyr` (was 22),
+0 failed.
 
 ### Fixed
 
+- **`chinese_remainder` solves systems past the 2^62 product bound** (roadmap #16).
+  - **Before:** it returned None once the product of the moduli passed 2^62. The Rust's u128
+    solved any system with a product up to 2^128 − 1.
+  - **Now:** it merges the congruences one at a time with an overflow-free `_mulmod`, exact
+    for any modulus below 2^63. Once the product passes i64, it is kept in 16-bit limbs, so
+    the function returns None exactly where Rust's `checked_mul` did.
+  - **Results:** every answer is exact. An answer past 2^63 − 1 is None, because i64 cannot
+    hold it; Rust's u64 could, up to 2^64 − 1 (ADR-011).
+  - **Checked:** it agrees with Python's exact integers on 4,009 random systems, 1,101 of
+    them solvable.
+  - `mod_inverse` no longer overflows for a modulus above 2^62.
+- **Inputs the Rust types ruled out, the cases ADR-007 had missed** (roadmap #18):
+  - `babnum_from_value` and `cuneiform_digit`: a negative digit is now `Err(InvalidBase)`
+    with the Rust's "out of range 0..60" message. They returned `Ok{tens 0, units -5}` and a
+    blank glyph.
+  - `to_greek_numeral`: a negative n is `Err(InvalidBase)` ("negative number has no Greek
+    numeral representation"). It was `Ok("")`.
+  - `meru_prastara`: a negative row count is `Err(InvalidBase)`. It was `Ok([[1]])`.
+  - `sothic_drift`: a negative count is that many years before the epoch. `rem_euclid` puts
+    it in the previous cycle, so the result stays in 0..365.25, as `sothic_position` already
+    did for pre-epoch dates. −4 gave −1.0 and now gives 364.25.
+  - A StarName code outside 0..19 aborted in `vec_get`. Now `star`, `star_j2000` and
+    `star_position_at` return 0. `heliacal_rising` and `star_rise_azimuth` return
+    `Err(Computation)`, "unknown star code N (expected 0..19)".
+  - `katapayadi_encode`, `katapayadi_encode_devanagari` and `to_devanagari_digits` have no
+    error path, so they stay total. Their `""` for a negative n is now documented and tested;
+    no valid n gives an empty string.
 - **`correlate`'s context year at an exact half year.** The year came from the stdlib
   `f64_round`, which rounds halves to even, where the Rust's `year.round()` rounds them away
   from zero. At Julian year −2560.5, for example, the itihas eras, civilizations and events were
@@ -25,6 +62,7 @@ leaves the roadmap with open items only. 35 suites: 2,225 assertions (was 2,179)
 ### Added
 
 - **`f64_round_half_away(x)`**: rounds to the nearest integer with halves away from zero.
+- **`star_code_valid(name)`**: 1 for a StarName code in the catalog (0..19), else 0.
 - **ADR-011.** It retires `rust-old/` and records every divergence from the Rust that no
   earlier ADR did. Some are accepted. The rest are on the roadmap as #16 (the CRT range), #17
   (`SankhyaError` text and JSON) and #18 (the remaining ADR-007 gaps). The audit also turned
@@ -77,6 +115,35 @@ leaves the roadmap with open items only. 35 suites: 2,225 assertions (was 2,179)
 ### Removed
 
 - **`rust-old/`**, the in-tree copy of the Rust 2.0.0 crate. The same files are at tag `2.0.0`.
+
+### Performance
+
+- **Two interleaved 9-round A/B passes** against 3.3.0, using DCE bench binaries and comparing
+  medians.
+  - **`chinese/chinese_remainder_100` is 21 % faster:** 296 → 235 ns, then 307 → 244 ns.
+    `_addmod`'s compare-and-subtract replaces a modulo in every doubling step.
+  - **Every other row is within noise.** The suite total moved −0.2 % and +0.8 %.
+  - `babylonian/to_cuneiform` moved +1.5 % and +3.2 %, inside or near its control spread;
+    `cuneiform_digit` gained one comparison per digit.
+- **The 3.3.1 rows in `bench-history.csv` read high.** They were recorded under load 5.7,
+  with other builds and a 16.8 GB test running on the host; `serial/mcd_json_roundtrip`
+  shows 702 µs there, against 619–654 µs in the A/B. The A/B is the comparison to trust;
+  re-run `./scripts/bench-history.sh` on a quiet host for clean absolute numbers.
+- **The rows carry `112bdf2`**, because they were recorded before the 3.3.1 commit.
+
+### Verified
+
+- **Both output dumps (1,771 and 6,660 lines) are byte-identical to 3.3.0.** They were
+  rebuilt from the `3.3.0` tag and from the working tree.
+- **`chinese_remainder` was cross-checked against an exact Python model of the Rust's
+  semantics** on 4,009 random systems: 2 to 5 congruences, moduli of 8 to 63 bits, 1,101 of
+  them solvable. Every result agrees.
+- **The new tests fail on 3.3.0's code:** 4 of the CRT cases, 3 of the `sothic_drift` cases,
+  and the error checks in the babylonian, greek and vedic suites.
+- **All 35 suites, `tests/foundation.tcyr` and `tests/sankhya.tcyr` pass, also when built
+  with `CYRIUS_DCE=1`** (2,296 assertions).
+- The suite passes under `cyrius test --bounds`, and the fuzz harness passes.
+- lint, fmt and `cyrdoc --check` are clean for every `src/` and `tests/` file.
 
 ## [3.3.0] — 2026-11-20
 

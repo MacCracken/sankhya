@@ -43,7 +43,12 @@ var SAROS_DAYS = 0;
 # Determined from centuries of eclipse records; within 0.5 seconds of the
 # modern value (29.530589 days).
 var SYNODIC_MONTH_DAYS = 0;
-# BABYLONIAN_EPOCH_JDN: 1607738.5 — JDN of 1 Nisannu, Year 1 SE (April 3, 311 BCE Julian).
+# BABYLONIAN_EPOCH_JDN: 1607922.5 — the midnight starting 1 Nisannu, Year 1 SE, which is
+# 3 April 311 BCE (Julian; JDN 1607923 at noon) in the Babylonian reckoning of the Seleucid
+# Era (Parker & Dubberstein, Babylonian Chronology 626 B.C.-A.D. 75, 1956). The months here
+# start at Nisannu, so the epoch must be that spring date. Until 3.3.3 the value was
+# 1607738.5, the midnight starting 1 October 312 BCE: the autumn epoch of the Macedonian
+# reckoning, which put "1 Nisannu" in October (ADR-012).
 # The Seleucid Era is the most precisely datable Babylonian chronological
 # reference, used on cuneiform tablets from the late period.
 var BABYLONIAN_EPOCH_JDN = 0;
@@ -61,7 +66,7 @@ fn babylonian_init() {
     _bab_init_done = 1;
     SAROS_DAYS = f64_parse("6585.3211");
     SYNODIC_MONTH_DAYS = f64_parse("29.530594");
-    BABYLONIAN_EPOCH_JDN = f64_parse("1607738.5");
+    BABYLONIAN_EPOCH_JDN = f64_parse("1607922.5");
     return 0;
 }
 

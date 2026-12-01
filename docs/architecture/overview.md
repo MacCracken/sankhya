@@ -205,6 +205,7 @@ The Cyrius-era ADRs:
 - [ADR-009](../adr/009-result-returning-decoders.md) — `<type>_from_json` returns a Result, as serde did
 - [ADR-010](../adr/010-context-decoding-through-upstream-codecs.md) — `MultiCalendarDate` context decodes through itihas's and avatara's codecs
 - [ADR-011](../adr/011-retire-rust-old.md) — retire `rust-old/` (the Rust source stays at the `2.0.0` tag) and list where sankhya's behaviour differs from it
+- [ADR-012](../adr/012-accuracy-corrections-3-3-3.md) — accuracy corrections: Babylonian epoch, Younger Dryas anchor, the Sun (checked against JPL Horizons), rod glyphs
 
 ## Design Principles
 

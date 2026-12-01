@@ -7,6 +7,90 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.3.3] — 2026-12-01
+
+**Four accuracy corrections, each checked against a source that does not reuse the old value**
+(ADR-012; roadmap #21, #22, #10, #11). ⚠ **Output changes:**
+- every Babylonian date moves 184 days later;
+- every precessional-age position moves 50 years earlier;
+- every solar longitude and declination changes;
+- every rod-numeral rendering with a digit in a tens, thousands or higher odd place changes.
+
+Store-and-compare consumers must re-baseline these. 35 suites: 2,300 assertions (was 2,284),
+plus 40 in `tests/foundation.tcyr`, 0 failed.
+
+### Fixed
+
+- ⚠ **The Babylonian epoch is 1 Nisannu SE 1 = 3 April 311 BCE** (#21).
+  - **Before:** `BABYLONIAN_EPOCH_JDN` was 1607738.5, the midnight starting 1 October 312 BCE.
+    That is the Macedonian autumn epoch, though its own comment said 3 April 311 BCE.
+  - **Why it matters:** the calendar's months start at Nisannu, a spring month, so
+    `babylonian_to_jdn(SE 1, Nisannu, 1)` fell in October.
+  - **Now:** the constant is 1607922.5, the midnight starting 3 April 311 BCE (Julian),
+    which is the Babylonian reckoning of the Seleucid Era (Parker & Dubberstein 1956). Every
+    Babylonian date moves 184 days later.
+- ⚠ **The Younger Dryas anchor is 12,800 cal BP, counted from 1950** (#22).
+  - **Before:** `YOUNGER_DRYAS_JDN` counted 12,800 Julian years back from J2000.0, while
+    `YOUNGER_DRYAS_BP` (12,800) counts from 1950, as BP does (Stuiver & Polach 1977). The
+    two named instants 50 years apart.
+  - **Now:** `YOUNGER_DRYAS_JDN` = `bp_to_jdn(12800)` = −2241917.5, about 10,850 BCE. Kennett
+    et al. (PNAS 2015) date the boundary to 12,835–12,735 cal BP, which brackets it.
+  - **Effect:** the precessional-age model starts Leo there, so every age position moves 50
+    years and the vernal-point longitude moves 0.694°. Pisces now runs to about 2110 CE.
+- ⚠ **`solar_longitude` and `solar_declination` use Meeus ch. 25 in full** (#10).
+  - **Added terms:** the T² terms of L0 and M, the three-term equation of centre with its T
+    terms, and the aberration and nutation corrections (25.8). The longitude is now apparent,
+    and the declination uses the apparent obliquity.
+  - **Checked against JPL Horizons (DE441)** at 60 instants from 3001 BCE to 3001 CE:
+    - 1000 BCE–3000 CE: longitude error at most 0.007° (was 0.38°), declination at most
+      0.003° (was 0.15°);
+    - back to 3000 BCE: at most 0.046° (was 0.86°) and 0.013° (was 0.32°).
+  - It reproduces Meeus Example 25.a.
+- ⚠ **`to_unicode_rods` alternates vertical and horizontal rods by place** (#11).
+  - This is the Sunzi Suanjing's rule (一縱十橫，百立千僵): units, hundreds and ten-thousands
+    are vertical, from varna's set; tens and thousands are horizontal, the nine U+1D369–71
+    glyphs, which sankhya now carries.
+  - 42 is 𝍬𝍡, not 𝍣𝍡. Until 3.3.3 every place was vertical.
+
+### Added
+
+- **Tests pinning each correction to an outside value:**
+  - `babylonian`: SE 1 Nisannu 1 is JD 1607922.5.
+  - `epoch`: the YD JDN and BP name one instant.
+  - `astro`: Meeus 25.a and five Horizons instants.
+  - `chinese`: 42, 1234, 10 and 90000 in rods.
+  - Against 3.3.2's code these fail 3, 4, 5 and 3 assertions respectively.
+- **ADR-012** records the four corrections and their evidence. ADR-003 notes the new anchor.
+- **Roadmap #23:** varna could carry the horizontal rod glyphs, so sankhya could drop its own
+  table.
+
+### Performance
+
+- **`astro/heliacal_rising_sirius` is 7 % slower** (260 → 280 µs, +7.3 % and +7.6 % in two
+  interleaved 9-round A/B passes against 3.3.2, DCE bench binaries, medians). The search
+  evaluates the Sun for every day it scans, and the full Meeus form adds a sin 3M term, the
+  node Ω and the T terms. That is the price of the accuracy gain.
+- **Every other row is within noise.** The suite total moved +1.8 % and +2.1 %, almost all
+  of it the heliacal bench.
+- **The 3.3.3 rows in `bench-history.csv` are clean.** They were recorded at load 1.9, carry
+  `caae0fe`, and were recorded before the 3.3.3 commit.
+
+### Verified
+
+- **Every changed dump line traces to a correction.** Of 1,771 lines in the first dump, 252
+  differ from 3.3.0–3.3.2:
+  - 45 `slon` and 45 `sdec` lines (#10);
+  - 44 `correlate` lines, where only the `precessional_age` field differs (+50 years into
+    the age, −0.694°; #22);
+  - 118 `rod` lines, every value of 10 or more except 100–109, whose non-zero digits all sit
+    in vertical places (#11).
+
+  The second dump (6,660 lines) is byte-identical. No dump line shows a Babylonian date; the
+  new tests cover #21.
+- **All suites pass when built with `CYRIUS_DCE=1`** (2,340 assertions), and under
+  `cyrius test --bounds`. The fuzz harness passes, and lint, fmt and `cyrdoc --check` are
+  clean.
+
 ## [3.3.2] — 2026-12-01
 
 **Accuracy is the oracle; errors gain display text and JSON; CI gains audit, coverage and

@@ -15,7 +15,7 @@
 #   civilization: the Vedic Saptarishi, Babylonian Apkallu, Egyptian Shemsu
 #   Hor, Mayan Popol Vuh creators, Greek Deucalion tradition and Chinese
 #   Fuxi/Nuwa. Following Hancock (1995), it places their convergence at the
-#   Younger Dryas boundary (c. 10,800 BCE), which falls in the Age of Leo of
+#   Younger Dryas boundary (12,800 cal BP, c. 10,850 BCE), which opens the Age of Leo of
 #   its precessional model. The same literature reads the ~25,920-year "Great
 #   Year" of precession into Babylonian 72 years per degree, Egyptian 36 decans
 #   x 720 years and the Vedic half-Deva-Yuga. The module uses that canonical
@@ -28,6 +28,9 @@
 #     used here does not come from that source. Modern value: ~1°/71.6 years
 #   - Younger Dryas Impact Hypothesis: Firestone et al., "Evidence for an
 #     extraterrestrial impact 12,900 years ago", PNAS 104(41), 2007
+#   - Younger Dryas boundary date: Kennett et al., "Bayesian chronological analyses
+#     consistent with synchronous age of 12,835-12,735 Cal B.P. for Younger Dryas
+#     boundary on four continents", PNAS 112(32), 2015; the module uses 12,800 cal BP
 #   - Seven Sages traditions: Hancock, Fingerprints of the Gods (1995); the
 #     primary sources per tradition are in the seven_sages() data
 #   - J2000.0 reference epoch (1 January 2000, 12:00 TT): IAU 1976 System of
@@ -77,14 +80,17 @@ var PRECESSION_RATE_DEG_PER_YEAR = 0;
 var PRECESSIONAL_AGE_YEARS = 0;
 # PRECESSIONAL_AGE_DAYS = 2_160.0 * 365.25 (= 788_940.0, exact in f64).
 var PRECESSIONAL_AGE_DAYS = 0;
-# YOUNGER_DRYAS_JDN = 2_451_545.0 - 12_800.0 * 365.25 (= -2_223_655.0, ~10,800 BCE).
-# J2000.0 minus 12,800 Julian years. The Younger Dryas onset marks an abrupt
+# YOUNGER_DRYAS_JDN = bp_to_jdn(12_800) = 2_433_282.5 - 12_800 * 365.25 (= -2_241_917.5,
+# ~10,850 BCE): 12,800 cal BP, counted from 1950 as BP is (Stuiver & Polach 1977). Until
+# 3.3.3 it was J2000.0 minus 12,800 Julian years, which counted from 2000, so it sat 50
+# years after YOUNGER_DRYAS_BP's own date (ADR-012). The Younger Dryas onset marks an abrupt
 # climate reversal at the end of the last Ice Age; the Younger Dryas Impact
 # Hypothesis (Firestone et al. 2007) proposes a cometary airburst as the
 # trigger. In this model the date opens the Age of Leo, which the module takes
 # as the epoch of the Seven Sages.
 var YOUNGER_DRYAS_JDN = 0;
-# YOUNGER_DRYAS_BP = 12_800.0 — the boundary in years Before Present.
+# YOUNGER_DRYAS_BP = 12_800.0 — the boundary in years Before Present (cal BP, from 1950);
+# YOUNGER_DRYAS_JDN is this instant, bp_to_jdn(YOUNGER_DRYAS_BP).
 var YOUNGER_DRYAS_BP = 0;
 # BP_REFERENCE_JDN = 2_433_282.5 — JDN of Jan 0.5, 1950 CE (radiocarbon BP zero).
 var BP_REFERENCE_JDN = 0;
@@ -105,9 +111,10 @@ fn epoch_init() {
     PRECESSION_RATE_DEG_PER_YEAR = f64_div(f64_from(1), f64_from(72));
     PRECESSIONAL_AGE_YEARS = f64_from(2160);
     PRECESSIONAL_AGE_DAYS = f64_mul(PRECESSIONAL_AGE_YEARS, JULIAN_YEAR_DAYS);
-    YOUNGER_DRYAS_JDN = f64_sub(J2000_JDN, f64_mul(f64_from(12800), JULIAN_YEAR_DAYS));
-    YOUNGER_DRYAS_BP = f64_from(12800);
     BP_REFERENCE_JDN = f64_add(f64_from(2433282), F64_HALF);
+    YOUNGER_DRYAS_BP = f64_from(12800);
+    # bp_to_jdn(YOUNGER_DRYAS_BP), written out: bp_to_jdn calls epoch_init.
+    YOUNGER_DRYAS_JDN = f64_sub(BP_REFERENCE_JDN, f64_mul(YOUNGER_DRYAS_BP, JULIAN_YEAR_DAYS));
     return 0;
 }
 
@@ -136,11 +143,11 @@ fn epoch_synodic_month_days() {
 # The ages are named for the zodiacal constellations through which the vernal
 # equinox precesses in reverse order, proceeding westward along the ecliptic.
 enum PrecessionalAge {
-    # Model spans: Leo ~10,800-8,640 BCE (the Younger Dryas epoch); Cancer
-    # ~8,640-6,480 BCE; Gemini ~6,480-4,320 BCE; Taurus ~4,320-2,160 BCE;
-    # Aries ~2,160 BCE-0 CE; Pisces ~0-2,160 CE
+    # Model spans: Leo ~10,850-8,690 BCE (the Younger Dryas epoch); Cancer
+    # ~8,690-6,530 BCE; Gemini ~6,530-4,370 BCE; Taurus ~4,370-2,210 BCE;
+    # Aries ~2,210-50 BCE; Pisces ~50 BCE-2,110 CE
     PA_LEO; PA_CANCER; PA_GEMINI; PA_TAURUS; PA_ARIES; PA_PISCES;
-    # Aquarius ~2,160-4,320 CE; then Capricorn, Sagittarius, Scorpio, Libra, Virgo
+    # Aquarius ~2,110-4,270 CE; then Capricorn, Sagittarius, Scorpio, Libra, Virgo
     PA_AQUARIUS; PA_CAPRICORN; PA_SAGITTARIUS; PA_SCORPIO; PA_LIBRA; PA_VIRGO;
 }
 

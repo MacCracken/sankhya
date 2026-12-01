@@ -181,7 +181,12 @@ fn main() {
     ok(str_eq_cstr(rods_str(9), "𝍨"), "rods 9 = 𝍨");
 
     # ---- unicode_rods_multi_digit ----
-    ok(str_eq_cstr(rods_str(42), "𝍣𝍡"), "rods 42 = 𝍣𝍡");
+    # Places alternate (Sunzi: units vertical, tens horizontal, hundreds vertical, thousands
+    # horizontal; 3.3.3, ADR-012): 42 is a horizontal 4 (U+1D36C) then a vertical 2 (U+1D361).
+    ok(str_eq_cstr(rods_str(42), "𝍬𝍡"), "rods 42 = 𝍬𝍡");
+    ok(str_eq_cstr(rods_str(1234), "𝍩𝍡𝍫𝍣"), "rods 1234 = 𝍩𝍡𝍫𝍣 (horizontal, vertical, horizontal, vertical)");
+    ok(str_eq_cstr(rods_str(10), "𝍩 "), "rods 10 = horizontal 1 then an empty units place");
+    ok(str_eq_cstr(rods_str(90000), "𝍨    "), "rods 90000: the ten-thousands place is vertical");
 
     # ---- unicode_rods_with_zero ----
     ok(str_eq_cstr(rods_str(101), "𝍠 𝍠"), "rods 101 = 𝍠 𝍠");

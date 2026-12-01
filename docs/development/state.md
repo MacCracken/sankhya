@@ -5,7 +5,7 @@
 
 ## Version
 
-**3.3.2** — cyrius pin 6.7.18, with the sibling deps at their latest tags (varna 2.6.0,
+**3.3.3** — cyrius pin 6.7.18, with the sibling deps at their latest tags (varna 2.6.0,
 itihas 2.7.0, avatara 2.17.0).
 The Rust→Cyrius port completed at 3.0.0 (2026-07-21); 3.0.1 migrated to the cyrius 6.6.x
 `Result` value form, 3.1.0 moved to the 6.7 language minor, 3.1.2 cleared the line-length
@@ -39,7 +39,7 @@ sankhya's behaviour differs from it.
 
 ## Tests
 
-`cyrius test tests/tcyr` → **35 suites, 0 failed** (2,284 assertions, plus 40 in
+`cyrius test tests/tcyr` → **35 suites, 0 failed** (2,300 assertions, plus 40 in
 `tests/foundation.tcyr`). Besides the per-module, serial round-trip, integration and
 adversarial suites ported from Rust, three were added at 3.1.3: `serial_malformed`
 (every decoder on hostile JSON), `lazy_init` (no init calls, logging off) and

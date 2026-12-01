@@ -33,8 +33,12 @@ fn test_constants() {
     var twelve = f64_mul(PRECESSIONAL_AGE_YEARS, f64_from(12));
     ok(f64_approx_eq(twelve, GREAT_YEAR_YEARS, TOL_EPS), "twelve ages = great year");
 
-    var expected = f64_sub(f64_from(2451545), f64_mul(f64_from(12800), JULIAN_YEAR_DAYS));
+    # 12,800 cal BP counted from 1950 (3.3.3, ADR-012); it was counted from J2000.
+    var expected = f64_sub(f64_parse("2433282.5"), f64_mul(f64_from(12800), JULIAN_YEAR_DAYS));
     ok(f64_approx_eq(YOUNGER_DRYAS_JDN, expected, TOL_001), "younger_dryas_jdn value");
+    ok(f64_eq(YOUNGER_DRYAS_JDN, f64_parse("-2241917.5")), "younger_dryas_jdn = -2241917.5");
+    ok(f64_eq(jdn_to_bp(YOUNGER_DRYAS_JDN), YOUNGER_DRYAS_BP), "the JDN and the BP name one instant");
+    ok(f64_eq(bp_to_jdn(YOUNGER_DRYAS_BP), YOUNGER_DRYAS_JDN), "bp_to_jdn(YOUNGER_DRYAS_BP) is the anchor");
     return 0;
 }
 

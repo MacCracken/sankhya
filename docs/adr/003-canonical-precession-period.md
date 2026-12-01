@@ -32,4 +32,6 @@ Use the **canonical ancient value of 25,920 years** for the Great Year.
 - Precessional age boundaries differ slightly from modern astronomical calculations.
 - The Age of Aquarius "starts" at a slightly different date than modern astronomical precession would indicate.
 - The Younger Dryas anchor at the start of Leo (~10,800 BCE) aligns with the 25,920-year cycle by design.
+  (3.3.3, ADR-012: the anchor is 12,800 cal BP counted from 1950, ~10,850 BCE; it had been
+  counted from 2000.)
 - All cross-civilizational correlations use a consistent ancient framework.

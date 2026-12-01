@@ -48,6 +48,29 @@ fn test_star_code_range() {
     return 0;
 }
 
+# 1 when solar_longitude and solar_declination at jdn are within tl / td degrees of the
+# reference lon / dec (all C-string decimals).
+fn sun_near(jdn, lon, dec, tl, td) {
+    var j = f64_parse(jdn);
+    var dl = f64_abs(f64_sub(solar_longitude(j), f64_parse(lon)));
+    if (f64_gt(dl, f64_from(180)) == 1) { dl = f64_sub(f64_from(360), dl); }
+    var dd = f64_abs(f64_sub(solar_declination(j), f64_parse(dec)));
+    return f64_le(dl, f64_parse(tl)) == 1 && f64_le(dd, f64_parse(td)) == 1;
+}
+
+# The Sun against independent values (3.3.3, ADR-012). Meeus Example 25.a gives the formula's
+# own result; the rest are JPL Horizons (DE441) apparent geocentric ecliptic-of-date
+# longitude and declination at the TT instant.
+fn test_sun_vs_ephemeris() {
+    ok(sun_near("2448908.5", "199.90895", "-7.78507", "0.00002", "0.00001"), "Meeus 25.a, 1992-10-13");
+    ok(sun_near("2448908.5", "199.9059841", "-7.783811197", "0.004", "0.002"), "Horizons 1992-10-13");
+    ok(sun_near("2451545.0", "280.3681519", "-23.032489039", "0.005", "0.001"), "Horizons J2000");
+    ok(sun_near("2817068.9375", "196.3827861", "-6.407598443", "0.002", "0.001"), "Horizons 3000-10-09");
+    ok(sun_near("1538511.3125", "353.2773017", "-2.702848044", "0.008", "0.003"), "Horizons 501 BCE Mar 19");
+    ok(sun_near("625477.625", "61.2277614", "20.906723323", "0.045", "0.013"), "Horizons 3001 BCE Jun 19");
+    return 0;
+}
+
 # Run every astro test case and print the assert_summary; returns its exit code.
 fn main() {
     alloc_init();
@@ -249,6 +272,7 @@ fn main() {
     assert_eq(f64_is_finite(solstice_sunrise_azimuth(f64_from(0 - 80), 0)), 1, "solstice azimuth at 80 S finite");
 
     test_star_code_range();
+    test_sun_vs_ephemeris();
     return assert_summary();
 }
 

@@ -257,13 +257,24 @@ var OBL_B = 0;   # 0.0130042
 var OBL_C = 0;   # 1.64e-7
 var OBL_D = 0;   # 5.04e-7
 
-# Solar position (Meeus ch.25)
-var SL_L0A = 0;  # 280.46646
+# Solar position (Meeus ch.25, eqs 25.2-25.8; the full low-accuracy form from 3.3.3, ADR-012)
+var SL_L0A = 0;  # 280.46646        L0 = 280.46646 + 36000.76983 T + 0.0003032 T^2 (25.2)
 var SL_L0B = 0;  # 36000.76983
-var SL_MA = 0;   # 357.52911 (Meeus 25.3; Rust had 357.52811, ADR-008)
+var SL_L0C = 0;  # 0.0003032
+var SL_MA = 0;   # 357.52911        M = 357.52911 + 35999.05029 T - 0.0001537 T^2 (25.3; Rust had 357.52811, ADR-008)
 var SL_MB = 0;   # 35999.05029
-var SL_C1 = 0;   # 1.914602
-var SL_C2 = 0;   # 0.019993
+var SL_MC = 0;   # 0.0001537
+var SL_C1 = 0;   # 1.914602         C = (1.914602 - 0.004817 T - 0.000014 T^2) sin M
+var SL_C1T = 0;  # 0.004817
+var SL_C1T2 = 0; # 0.000014
+var SL_C2 = 0;   # 0.019993           + (0.019993 - 0.000101 T) sin 2M
+var SL_C2T = 0;  # 0.000101
+var SL_C3 = 0;   # 0.000289           + 0.000289 sin 3M
+var SL_OM0 = 0;  # 125.04           Omega = 125.04 - 1934.136 T (the Moon's node, 25.8)
+var SL_OM1 = 0;  # 1934.136
+var SL_ABER = 0; # 0.00569          apparent lambda = true - 0.00569 - 0.00478 sin Omega
+var SL_NUT = 0;  # 0.00478
+var SL_EPSC = 0; # 0.00256          apparent obliquity = mean + 0.00256 cos Omega
 
 # Greenwich Mean Sidereal Time (Meeus ch.12)
 var GMST_A = 0;  # 280.46061837
@@ -399,10 +410,21 @@ fn astro_init() {
 
     SL_L0A = f64_parse("280.46646");
     SL_L0B = f64_parse("36000.76983");
+    SL_L0C = f64_parse("0.0003032");
     SL_MA = f64_parse("357.52911");
     SL_MB = f64_parse("35999.05029");
+    SL_MC = f64_parse("0.0001537");
     SL_C1 = f64_parse("1.914602");
+    SL_C1T = f64_parse("0.004817");
+    SL_C1T2 = f64_parse("0.000014");
     SL_C2 = f64_parse("0.019993");
+    SL_C2T = f64_parse("0.000101");
+    SL_C3 = f64_parse("0.000289");
+    SL_OM0 = f64_parse("125.04");
+    SL_OM1 = f64_parse("1934.136");
+    SL_ABER = f64_parse("0.00569");
+    SL_NUT = f64_parse("0.00478");
+    SL_EPSC = f64_parse("0.00256");
 
     GMST_A = f64_parse("280.46061837");
     GMST_B = f64_parse("360.98564736629");
@@ -588,28 +610,44 @@ fn local_sidereal_time(jdn, observer_lon) {
 # Approximate solar position
 # ---------------------------------------------------------------------------
 
-# Approximate ecliptic longitude of the Sun in degrees, [0, 360), at Julian
-# Day jdn (f64): mean longitude plus a two-term equation of centre (Meeus
-# ch.25). About 1 deg accuracy within a few thousand years of J2000.0.
+# Apparent ecliptic longitude of the Sun in degrees, [0, 360), at Julian Day jdn (f64, TT):
+# Meeus ch.25's low-accuracy method in full (25.2-25.8), the mean longitude plus the
+# three-term equation of centre with its T terms, less aberration and nutation in longitude.
+# Against JPL Horizons (DE441) it is within 0.007 deg from 1000 BCE to 3000 CE and 0.05 deg
+# back to 3000 BCE (3.3.3, ADR-012; the two-term form it replaced was off by up to 0.86 deg).
 #must_use
 fn solar_longitude(jdn) {
     astro_init();
     var t = f64_div(f64_sub(jdn, J2000_JDN), f64_from(36525));
-    var l0 = f64_add(SL_L0A, f64_mul(SL_L0B, t));
-    var m = degrees_to_radians(f64_add(SL_MA, f64_mul(SL_MB, t)));
-    var c = f64_add(f64_mul(SL_C1, f64_sin(m)), f64_mul(SL_C2, f64_sin(f64_mul(f64_from(2), m))));
-    var lon = f64_add(l0, c);
+    var t2 = f64_mul(t, t);
+    var l0 = f64_add(f64_add(SL_L0A, f64_mul(SL_L0B, t)), f64_mul(SL_L0C, t2));
+    var m = degrees_to_radians(f64_sub(f64_add(SL_MA, f64_mul(SL_MB, t)), f64_mul(SL_MC, t2)));
+    var k1 = f64_sub(f64_sub(SL_C1, f64_mul(SL_C1T, t)), f64_mul(SL_C1T2, t2));
+    var k2 = f64_sub(SL_C2, f64_mul(SL_C2T, t));
+    var c = f64_add(f64_mul(k1, f64_sin(m)), f64_mul(k2, f64_sin(f64_mul(f64_from(2), m))));
+    c = f64_add(c, f64_mul(SL_C3, f64_sin(f64_mul(f64_from(3), m))));
+    var lon = f64_sub(f64_sub(f64_add(l0, c), SL_ABER), f64_mul(SL_NUT, f64_sin(_solar_omega(t))));
     var m1 = f64_rem(lon, f64_from(360));
     return f64_rem(f64_add(m1, f64_from(360)), f64_from(360));
 }
 
-# Approximate solar declination in degrees (f64) at Julian Day jdn (f64):
-# asin(sin(obliquity) * sin(solar_longitude)), solar latitude taken as 0.
+# Longitude of the Moon's ascending node, radians, for T Julian centuries from J2000.0
+# (Meeus 25.8, the low-accuracy form used for the apparent corrections).
+fn _solar_omega(t) {
+    return degrees_to_radians(f64_sub(SL_OM0, f64_mul(SL_OM1, t)));
+}
+
+# Apparent solar declination in degrees (f64) at Julian Day jdn (f64, TT): asin(sin(eps) *
+# sin(lambda)) with the apparent longitude and the mean obliquity corrected by
+# 0.00256 cos(Omega) (Meeus 25.8), solar latitude taken as 0. Within 0.003 deg of JPL
+# Horizons from 1000 BCE to 3000 CE (3.3.3, ADR-012).
 #must_use
 fn solar_declination(jdn) {
     astro_init();
+    var t = f64_div(f64_sub(jdn, J2000_JDN), f64_from(36525));
     var lon = degrees_to_radians(solar_longitude(jdn));
-    var eps = degrees_to_radians(obliquity_of_ecliptic(jdn));
+    var eps_deg = f64_add(obliquity_of_ecliptic(jdn), f64_mul(SL_EPSC, f64_cos(_solar_omega(t))));
+    var eps = degrees_to_radians(eps_deg);
     return radians_to_degrees(ganita_f64_asin(f64_mul(f64_sin(eps), f64_sin(lon))));
 }
 

@@ -718,10 +718,28 @@ fn sexagenary_from_jdn(jdn) {
 # Unicode rod numeral display (varna)
 # ---------------------------------------------------------------------------
 
-# Render a positive n using Unicode counting-rod numerals (U+1D360–U+1D371, the
-# vertical forms 𝍠=1 .. 𝍨=9) via varna. Zero positions render as a space.
-# Returns Ok(Str) or Err(InvalidBase) when n == 0 (rod numerals have no zero
-# glyph — an empty space on the counting board).
+# Horizontal (heng) rod digit for d in 1..9: Unicode's COUNTING ROD TENS DIGIT ONE..NINE,
+# U+1D369..U+1D371 (𝍩𝍪𝍫𝍬𝍭𝍮𝍯𝍰𝍱). varna's rod system carries only the vertical forms.
+fn _rod_heng(d) {
+    if (d == 1) { return "𝍩"; }
+    if (d == 2) { return "𝍪"; }
+    if (d == 3) { return "𝍫"; }
+    if (d == 4) { return "𝍬"; }
+    if (d == 5) { return "𝍭"; }
+    if (d == 6) { return "𝍮"; }
+    if (d == 7) { return "𝍯"; }
+    if (d == 8) { return "𝍰"; }
+    if (d == 9) { return "𝍱"; }
+    return "?";
+}
+
+# Render a positive n in Unicode counting-rod numerals, alternating the two forms by place
+# value as the Sunzi Suanjing's rule has it (一縱十橫，百立千僵: units vertical, tens
+# horizontal, hundreds vertical, thousands horizontal, and so on). The vertical forms
+# (zong, U+1D360..U+1D368) come from varna, the horizontal ones (heng, U+1D369..U+1D371)
+# from _rod_heng. A zero place is a space, as on the counting board. Until 3.3.3 every place
+# used the vertical form (ADR-012). Returns Ok(Str), or Err(InvalidBase) when n == 0 (rod
+# numerals have no zero glyph) or n < 0.
 #must_use
 fn to_unicode_rods(n) {
     if (n == 0) {
@@ -735,16 +753,20 @@ fn to_unicode_rods(n) {
     var system = numerals_chinese_rod_numerals();
     var digits = vec_new();
     var remaining = n;
+    var place = 0;
     while (remaining > 0) {
         var d = remaining % 10;
         if (d == 0) {
             vec_push(digits, " ");
         }
         if (d != 0) {
-            var ch = numerals_char_for(system, d);
+            # Even places (units, hundreds, ...) are vertical; odd places horizontal.
+            var ch = _rod_heng(d);
+            if ((place & 1) == 0) { ch = numerals_char_for(system, d); }
             if (ch != 0) { vec_push(digits, ch); }
         }
         remaining = remaining / 10;
+        place = place + 1;
     }
 
     # digits were pushed least-significant-first; emit reversed and join.

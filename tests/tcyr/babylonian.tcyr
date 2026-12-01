@@ -40,6 +40,20 @@ fn test_negative_digits() {
     return 0;
 }
 
+# 1 Nisannu SE 1 is 3 April 311 BCE (Julian), the Babylonian Seleucid epoch (Parker &
+# Dubberstein 1956): JDN 1607923 at noon, so the day starts at 1607922.5 (3.3.3, ADR-012).
+fn test_seleucid_epoch() {
+    var e_t, e_v = babylonian_to_jdn(babdate_new(1, BM_NISANNU, 1));
+    ok(is_ok(e_t), "SE 1 Nisannu 1 converts");
+    ok(f64_eq(result_unwrap(e_t, e_v), f64_parse("1607922.5")), "SE 1 Nisannu 1 = JD 1607922.5 (3 Apr 311 BCE)");
+    var d = jdn_to_babylonian(f64_parse("1607923.0"));
+    var first = babdate_year(d) == 1 && babdate_month(d) == BM_NISANNU && babdate_day(d) == 1;
+    ok(first, "noon 3 Apr 311 BCE is 1 Nisannu SE 1");
+    var before = jdn_to_babylonian(f64_parse("1607922.0"));
+    ok(babdate_year(before) == 0, "the day before falls in year 0");
+    return 0;
+}
+
 # Run every babylonian test case and print the assert_summary; returns its exit code.
 fn main() {
     alloc_init();
@@ -246,6 +260,7 @@ fn main() {
     ok(str_contains_cstr(babdate_to_str(babdate_new(100, 0 - 1, 1)), "?"), "babdate_to_str(month -1) does not abort");
 
     test_negative_digits();
+    test_seleucid_epoch();
     return assert_summary();
 }
 

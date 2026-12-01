@@ -39,6 +39,12 @@ jobs:
           cyrius lib sync
           cyrius deps
 
+      - name: Dependency policy
+        # scripts/dep-policy.sh (3.3.2): includes pass cyrius deny and cyrius vet; every
+        # [deps.*] is a first-party git repo pinned to a release tag and commit-pinned in
+        # cyrius.lock; each dep's licence at that tag is on the allow-list.
+        run: ./scripts/dep-policy.sh
+
       - name: Lint
         # Hard gate: any `warn` line fails CI, line length included. The
         # line-length exemption ended at 3.1.2, when astro/epoch/mayan were
@@ -111,6 +117,16 @@ jobs:
         run: |
           CYRIUS_DCE=1 cyrius build tests/sankhya.bcyr build/sankhya_bench
           ./build/sankhya_bench
+
+      - name: Audit
+        # cyrius audit (3.3.2): fmt, lint and docs over src/ AND tests/ (the Lint and Format
+        # steps above cover src/ only), then the suites and the benchmarks.
+        run: cyrius audit
+
+      - name: Coverage
+        # Execution coverage: the share of src/ functions some .tcyr run enters. It was 95 %
+        # (696/732) at 3.3.2; the gate keeps a margin so one new helper cannot fail CI.
+        run: cyrius coverage --exec --min 90
 
       - name: Verify dist bundle is current
         # dist/sankhya.cyr is committed for consumers (hisab, ...); ensure it

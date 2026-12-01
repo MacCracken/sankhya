@@ -273,6 +273,20 @@ and `gregorian_to_jdn` rejects it.
 > Each Saptarishi entry is serde's `[name, profile]` tuple with the whole profile
 > ([ADR-010](../adr/010-context-decoding-through-upstream-codecs.md)).
 
+### Errors
+
+Every `Err` carries a `SkErr` record: read its code with `sk_err_code` and its message with
+`sk_err_msg`. From 3.3.2, `sk_err_to_str` renders it for people, and `serial_error.cyr` writes
+and reads it as JSON in the serial layer's tagged form.
+
+```cyrius
+var d_t, d_v = gregorian_to_jdn(gregorian_date_new(2024, GM_JANUARY, 0));
+var text = sk_err_to_str(d_v);           # "invalid date: day 0 out of range for January 2024 (max 31)"
+var ej = sk_err_to_json(d_v);            # {"InvalidDate":"day 0 out of range for January 2024 (max 31)"}
+var back_t, back_v = sk_err_from_json(sk_json_parse(ej));   # Ok(SkErr)
+var same_err = sk_err_eq(d_v, result_unwrap(back_t, back_v));   # 1
+```
+
 ## Conventions
 
 - **Years** use astronomical numbering — negative = BCE (`(0 - 2499)` for 2500 BCE),

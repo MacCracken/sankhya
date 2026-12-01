@@ -36,6 +36,7 @@ include "src/epoch.cyr"
 
 # --- serial (round-trip JSON for all types; serial_util first, epoch last) ---
 include "src/serial_util.cyr"
+include "src/serial_error.cyr"
 include "src/serial_gregorian.cyr"
 include "src/serial_roman.cyr"
 include "src/serial_greek.cyr"

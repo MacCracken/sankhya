@@ -96,6 +96,11 @@ fn main() {
         if (is_ok(t_babnum) == 1) {
             var s_babnum = babnum_to_json(r_babnum);
         }
+        var t_sk_err, r_sk_err = sk_err_from_json(v);
+        mal_check(t_sk_err, r_sk_err);
+        if (is_ok(t_sk_err) == 1) {
+            var s_sk_err = sk_err_to_json(r_sk_err);
+        }
         var t_calendar_date, r_calendar_date = calendar_date_from_json(v);
         mal_check(t_calendar_date, r_calendar_date);
         if (is_ok(t_calendar_date) == 1) {

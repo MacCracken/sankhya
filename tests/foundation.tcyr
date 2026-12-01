@@ -6,6 +6,9 @@ include "src/lib.cyr"
 # Assert that v is non-zero (truthy), labelled name in the failure report.
 fn ok(v, name) { return assert_neq(v, 0, name); }
 
+# Display text of a fresh SkErr with code and the C-string message msg.
+fn disp(code, msg) { return sk_err_to_str(sk_err(code, str_from(msg))); }
+
 # Run every foundation suite test case and print the assert_summary; returns its exit code.
 fn main() {
     alloc_init();
@@ -40,6 +43,17 @@ fn main() {
     assert_eq(result_unwrap(good_t, good_v), 42, "unwrap Ok(42)");
     var bad_t, bad_v = sk_fail(SKE_OVERFLOW, str_from("boom"));
     assert_eq(sk_result_code(bad_t, bad_v), SKE_OVERFLOW, "sk_fail->code");
+
+    # --- SkErr display text (3.3.2) ---
+    ok(str_eq_cstr(disp(SKE_INVALID_DATE, "day 40"), "invalid date: day 40"), "display date");
+    ok(str_eq_cstr(disp(SKE_INVALID_BASE, "x"), "invalid base: x"), "display base");
+    ok(str_eq_cstr(disp(SKE_INVALID_FRACTION, "x"), "invalid fraction: x"), "display fraction");
+    ok(str_eq_cstr(disp(SKE_OVERFLOW, "x"), "overflow: x"), "display overflow");
+    ok(str_eq_cstr(disp(SKE_COMPUTATION, "x"), "computation error: x"), "display computation");
+    ok(str_eq_cstr(disp(SKE_DESERIALIZE, "x"), "deserialize error: x"), "display deserialize");
+    ok(str_eq_cstr(sk_err_to_str(sk_err(SKE_OVERFLOW, 0)), "overflow"), "display without a message");
+    ok(str_eq_cstr(disp(SKE_OVERFLOW, ""), "overflow"), "display empty message");
+    ok(str_eq_cstr(disp(42, "x"), "error: x"), "display unknown code");
 
     # --- f64_round_half_away is Rust's f64::round (halves away from zero) ---
     var half = f64_div(f64_from(1), f64_from(2));

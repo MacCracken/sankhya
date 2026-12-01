@@ -1,0 +1,72 @@
+# serial_error.cyr — JSON for SkErr, the payload of every sankhya Err (3.3.2).
+#
+# An error is written in the serial layer's form for an enum that carries data, externally
+# tagged with its kind: {"InvalidDate":"day 40 out of range 1..31"}. The kind names, in code
+# order from SKE_INVALID_DATE (1): InvalidDate, InvalidBase, InvalidFraction, OverflowError,
+# ComputationError, DeserializeError. A missing message is written as "". Decoding follows
+# the rest of the serial layer (ADR-009): Ok(SkErr) or Err(SKE_DESERIALIZE) with the
+# sk_de_* wording.
+#
+# SELF-CONTAINED: no include lines. Uses error.cyr, util.cyr (sk_name_at) and the
+# sk_json_* / sk_de_* helpers of serial_util.cyr.
+
+var _sk_err_names = 0;
+
+# The JSON kind names of the SankhyaError codes, as a vec of Strs in code order from
+# SKE_INVALID_DATE (index 0 is code 1).
+#must_use
+fn sk_err_kind_names() {
+    if (_sk_err_names == 0) {
+        var v = vec_new();
+        vec_push(v, str_from("InvalidDate"));
+        vec_push(v, str_from("InvalidBase"));
+        vec_push(v, str_from("InvalidFraction"));
+        vec_push(v, str_from("OverflowError"));
+        vec_push(v, str_from("ComputationError"));
+        vec_push(v, str_from("DeserializeError"));
+        _sk_err_names = v;
+    }
+    return _sk_err_names;
+}
+
+# JSON kind name of a SankhyaError code (a Str), or "?" for a code with no kind.
+#must_use
+fn sk_err_kind_name(code) {
+    return sk_name_at(sk_err_kind_names(), code - 1);
+}
+
+# The message of e, or "" when it carries none.
+fn _sk_err_msg_or_empty(e) {
+    var m = sk_err_msg(e);
+    if (m == 0) { return str_from(""); }
+    return m;
+}
+
+# Serialize a SkErr to a JSON object Str, {"<Kind>":"<message>"}. A code with no kind is
+# written as "?", which does not decode.
+#must_use
+fn sk_err_to_json(e) {
+    var sb = str_builder_new();
+    str_builder_add_cstr(sb, "{");
+    str_builder_add_json_str(sb, sk_err_kind_name(sk_err_code(e)));
+    str_builder_add_cstr(sb, ":");
+    str_builder_add_json_str(sb, _sk_err_msg_or_empty(e));
+    str_builder_add_cstr(sb, "}");
+    return str_builder_build(sb);
+}
+
+# Decode a SkErr from bayan node v: Ok(SkErr) or Err(SKE_DESERIALIZE). v must be an object
+# with exactly one key naming a kind, whose value is a string (the message).
+#must_use
+fn sk_err_from_json(v) {
+    var kind = sk_de_tagged(v, sk_err_kind_names(), "SankhyaError")?;
+    var msg = sk_de_str(bayan_json_v_obj_val(v, 0))?;
+    return Ok(sk_err(kind + 1, msg));
+}
+
+# Two SkErr records with the same code and the same message text (no message equals ""); 1/0.
+#must_use
+fn sk_err_eq(a, b) {
+    if (sk_err_code(a) != sk_err_code(b)) { return 0; }
+    return str_eq(_sk_err_msg_or_empty(a), _sk_err_msg_or_empty(b));
+}

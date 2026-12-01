@@ -552,30 +552,6 @@ fn test_roman() {
 
 # ============================ Serde round-trips ============================
 
-# Error record round-trip (the serial layer has no error serde; model the
-# ported SankhyaError { code, msg } record as {"code":N,"message":"..."}).
-fn skerr_to_json(e) {
-    var sb = str_builder_new();
-    str_builder_add_cstr(sb, "{");
-    sk_json_int(sb, "code", sk_err_code(e));
-    sk_json_sep(sb);
-    sk_json_str(sb, "message", sk_err_msg(e));
-    str_builder_add_cstr(sb, "}");
-    return str_builder_build(sb);
-}
-# Rebuild an SkErr from its JSON object (code and message fields).
-fn skerr_from_json(v) {
-    var code = bayan_json_v_int(bayan_json_v_obj_get_by_cstr(v, "code"));
-    var msg = bayan_json_v_str(bayan_json_v_obj_get_by_cstr(v, "message"));
-    return sk_err(code, msg);
-}
-# Return 1 if two SkErr records have equal codes and messages, else 0.
-fn skerr_eq(a, b) {
-    if (sk_err_code(a) != sk_err_code(b)) { return 0; }
-    if (str_eq(sk_err_msg(a), sk_err_msg(b)) == 0) { return 0; }
-    return 1;
-}
-
 # Ported JSON round-trip cases for the serial_* types (to_json then from_json).
 fn test_serde() {
     # long_count
@@ -642,10 +618,41 @@ fn test_serde() {
     ok(is_ok(rmn_rt_t), "RomanNumeral serde roundtrip");
     ok(romannum_eq(rmn, result_unwrap(rmn_rt_t, rmn_rt_v)), "RomanNumeral serde roundtrip");
 
-    # error (InvalidDate "test")
+    # error (InvalidDate "test"), through serial_error.cyr from 3.3.2 (the test once
+    # defined its own codec, because the library had none)
     var e = sk_err(SKE_INVALID_DATE, str_from("test"));
-    var ej = skerr_to_json(e);
-    ok(skerr_eq(e, skerr_from_json(sk_json_parse(ej))), "SankhyaError serde roundtrip");
+    var ej = sk_err_to_json(e);
+    ok(str_eq_cstr(ej, "{\"InvalidDate\":\"test\"}"), "SankhyaError JSON text");
+    var e_t, e_v = sk_err_from_json(sk_json_parse(ej));
+    ok(is_ok(e_t), "SankhyaError decodes");
+    ok(sk_err_eq(e, result_unwrap(e_t, e_v)), "SankhyaError serde roundtrip");
+    test_error_codec();
+    return 0;
+}
+
+# Every kind round-trips; a missing message is written "" and equals ""; malformed input is
+# Err(SKE_DESERIALIZE) with the serial layer's wording.
+fn test_error_codec() {
+    var code = SKE_INVALID_DATE;
+    while (code <= SKE_DESERIALIZE) {
+        var e = sk_err(code, str_from("m \"q\""));
+        var t, v = sk_err_from_json(sk_json_parse(sk_err_to_json(e)));
+        ok(is_ok(t) == 1 && sk_err_eq(e, v) == 1, "error kind round-trips");
+        code = code + 1;
+    }
+    var bare = sk_err(SKE_OVERFLOW, 0);
+    ok(str_eq_cstr(sk_err_to_json(bare), "{\"OverflowError\":\"\"}"), "no message is written as empty");
+    ok(sk_err_eq(bare, sk_err(SKE_OVERFLOW, str_from(""))), "no message equals empty");
+    ok(sk_err_eq(bare, sk_err(SKE_COMPUTATION, 0)) == 0, "different kinds differ");
+    var u_t, u_v = sk_err_from_json(sk_json_parse(str_from("{\"Oops\":\"x\"}")));
+    ok(sk_result_code(u_t, u_v) == SKE_DESERIALIZE, "unknown kind is a decode Err");
+    var wu = "unknown variant `Oops`, expected one of `InvalidDate`, `InvalidBase`, `InvalidFraction`, ";
+    ok(str_starts_with(sk_err_msg(u_v), str_from(wu)) == 1, "unknown kind message");
+    var n_t, n_v = sk_err_from_json(sk_json_parse(str_from("{\"InvalidBase\":5}")));
+    ok(str_eq_cstr(sk_err_msg(n_v), "invalid type: integer `5`, expected a string"), "non-string message Err");
+    var s_t, s_v = sk_err_from_json(sk_json_parse(str_from("\"InvalidDate\"")));
+    ok(is_err_result(s_t), "a bare string is a decode Err");
+    ok(str_eq_cstr(sk_err_to_json(sk_err(99, str_from("x"))), "{\"?\":\"x\"}"), "unknown code writes ?");
     return 0;
 }
 

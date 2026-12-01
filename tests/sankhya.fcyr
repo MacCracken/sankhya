@@ -70,6 +70,11 @@ fn fz_json(js) {
     if (is_ok(e_t) == 1) { var se = longcount_to_json(e_v); }
     var f_t, f_v = starname_from_json(v);
     if (is_ok(f_t) == 1) { var sf = starname_to_json(f_v); }
+    var g_t, g_v = sk_err_from_json(v);
+    if (is_ok(g_t) == 1) { var sg = sk_err_to_json(g_v); }
+    if (is_ok(g_t) == 0) {
+        if (sk_err_code(g_v) != SKE_DESERIALIZE) { fz_fail("fuzz: error decode Err without SKE_DESERIALIZE"); }
+    }
     # An Err must carry SKE_DESERIALIZE and a message.
     if (is_ok(a_t) == 0) {
         if (sk_err_code(a_v) != SKE_DESERIALIZE) { fz_fail("fuzz: decode Err without SKE_DESERIALIZE"); }

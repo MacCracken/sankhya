@@ -6,7 +6,7 @@
 cyrius lib sync                                # vendor the folded stdlib into lib/
 cyrius deps                                    # resolve sibling deps (varna/itihas/avatara)
 cyrius build src/main.cyr build/sankhya        # compile the smoke test
-./build/sankhya                                # -> sankhya 3.3.1 (cyrius port)
+./build/sankhya                                # -> sankhya 3.3.2 (cyrius port)
 cyrius test tests/tcyr                         # run all 35 suites -> "35 passed, 0 failed"
 cyrius bench tests/sankhya.bcyr                # run the 24 benchmarks
 cyrius distlib                                 # rebuild dist/sankhya.cyr for consumers
@@ -33,7 +33,7 @@ cyrius distlib                                 # rebuild dist/sankhya.cyr for co
 # in your cyrius.cyml
 # [deps.sankhya]
 # git = "https://github.com/MacCracken/sankhya.git"
-# tag = "3.3.1"
+# tag = "3.3.2"
 # modules = ["dist/sankhya.cyr"]
 ```
 
@@ -44,9 +44,9 @@ Then call the library directly — see [`usage.md`](usage.md) for worked example
 1. Add or edit the relevant `src/<module>.cyr`. Keep it **self-contained** — no `include`
    lines (the distlib bundler strips them); stdlib and deps resolve from `[deps]`.
 2. Register it in `src/lib.cyr` (dependency order) and in `cyrius.cyml` `[lib].modules`.
-3. Cite the primary source for every formula and constant. Where the behaviour came from the
-   Rust crate, it must still match `git show 2.0.0:src/<module>.rs`, except where an ADR says
-   otherwise (ADR-007 to ADR-011).
+3. Cite the primary source for every formula and constant, and test against a value known
+   from outside the code. For ported behaviour, the Rust crate (`git show 2.0.0:src/<module>.rs`)
+   shows what a function is for, not what it must return: accuracy is the oracle.
 4. Add assertions to `tests/tcyr/<module>.tcyr` (and `serial_<module>.tcyr` if the type is
    serializable), then run `cyrius test tests/tcyr`.
 5. Add a benchmark to `tests/sankhya.bcyr` for any new hot path and run

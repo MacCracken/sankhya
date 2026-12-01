@@ -55,3 +55,32 @@ fn sk_result_code(r_tag, r) {
     if (is_ok(r_tag) == 1) { return SKE_OK; }
     return sk_err_code(err_code_of(r_tag, r));
 }
+
+# Display label of a SankhyaError code: the kind of failure, in words. "error" for a code
+# outside SKE_INVALID_DATE..SKE_DESERIALIZE.
+fn _sk_err_label(code) {
+    if (code == SKE_INVALID_DATE) { return "invalid date"; }
+    if (code == SKE_INVALID_BASE) { return "invalid base"; }
+    if (code == SKE_INVALID_FRACTION) { return "invalid fraction"; }
+    if (code == SKE_OVERFLOW) { return "overflow"; }
+    if (code == SKE_COMPUTATION) { return "computation error"; }
+    if (code == SKE_DESERIALIZE) { return "deserialize error"; }
+    return "error";
+}
+
+# Display text of a SkErr: "<kind>: <message>", e.g. "invalid date: day 40 out of range
+# 1..31", or the kind alone when the error carries no message (3.3.2).
+#must_use
+fn sk_err_to_str(e) {
+    var sb = str_builder_new();
+    str_builder_add_cstr(sb, _sk_err_label(sk_err_code(e)));
+    var m = sk_err_msg(e);
+    if (m != 0) {
+        if (str_len(m) > 0) {
+            str_builder_add_cstr(sb, ": ");
+            str_builder_add(sb, m);
+        }
+    }
+    return str_builder_build(sb);
+}
+

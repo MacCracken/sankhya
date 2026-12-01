@@ -7,6 +7,79 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.3.2] — 2026-12-01
+
+**Accuracy is the oracle; errors gain display text and JSON; CI gains audit, coverage and
+dependency-policy gates.** The docs now say plainly that a value is checked against its
+primary source, and that the Rust 2.0.0 crate set only the port's functional scope. Roadmap
+#8, #17, #19 and #20 are done. #13 and #14 are dropped, because they asked only to copy
+serde's and Rust's formatting. Both output dumps are byte-identical to 3.3.1.
+35 suites: 2,284 assertions (was 2,265), plus 40 in `tests/foundation.tcyr` (was 31), 0 failed.
+
+### Added
+
+- **`sk_err_to_str(e)`** (`error.cyr`): display text for an error, `"<kind>: <message>"`.
+  - The kinds are invalid date, invalid base, invalid fraction, overflow, computation error
+    and deserialize error, e.g. `"invalid date: day 0 out of range for January 2024 (max 31)"`.
+  - It writes the kind alone when there is no message, and `"error"` for an unknown code.
+- **`serial_error.cyr`: errors as JSON** (roadmap #17).
+  - `sk_err_to_json(e)` writes the serial layer's tagged form for an enum that carries data,
+    `{"InvalidDate":"…"}`, with `""` for a missing message.
+  - `sk_err_from_json(v)` returns `Ok(SkErr)` or `Err(SKE_DESERIALIZE)`, with the same
+    checks as every other decoder.
+  - Also new: `sk_err_eq`, `sk_err_kind_name` and `sk_err_kind_names`.
+  - `integration.tcyr` used to test a codec it defined itself. It now uses the library's.
+- **`scripts/dep-policy.sh`: the dependency policy** (roadmap #20), run in CI after
+  `cyrius deps`.
+  - Includes must pass `cyrius deny` and `cyrius vet`, and only `src/lib.cyr` may have an
+    include line.
+  - Every `[deps.*]` must be a first-party git repository pinned to a release tag, with no
+    `path` or `branch`, and commit-pinned in `cyrius.lock`.
+  - Each dep's licence at that tag must be on the allow-list.
+  - It was tested against planted violations: a foreign URL, a branch, a path override, an
+    include in a module, a `..` include and a missing lock pin. It caught all of them.
+- **CI runs `cyrius audit`** (roadmap #8). That brings fmt, lint and docs to `tests/`, which
+  CI's own steps cover only for `src/`.
+- **CI gates execution coverage at 90 %** (roadmap #19), with
+  `cyrius coverage --exec --min 90`. Coverage is 95 % now: 696 of 732 `src/` functions are
+  entered by some suite.
+- **A "### Errors" example in `docs/guides/usage.md`**, compiled by `usage_examples.tcyr`.
+
+### Changed
+
+- **Docs: accuracy against primary sources is the correctness bar.**
+  - CLAUDE.md, CONTRIBUTING, getting-started, README, `state.md`, the overview and ADR-011
+    had called the Rust "the parity oracle" and required ported behaviour to match it.
+  - Rust parity was functional only: every capability carried over.
+  - The Rust shows what a function is for. It is not a reference for values, messages or
+    formats.
+  - ADR-011 carries the amendment.
+- **Roadmap: #13 and #14 dropped.** They asked to refuse escaped strings in borrowed-string
+  fields, as serde_json did, and to print every digit in error messages, as Rust's `Display`
+  did. ADR-011's table records both as accepted differences.
+- **Roadmap: #9–#12, #15 and #17 reworded** as accuracy or functionality questions, not as
+  differences from the Rust.
+
+### Performance
+
+- **Flat.** Two interleaved 9-round A/B passes against 3.3.1 (DCE bench binaries, medians):
+  the suite total moved +0.3 % and +0.1 %, and no row moved more than 2.3 % in either pass.
+  The rows that drifted 1–2 % in both passes (`roman/roundtrip_3999`, `greek/isopsephy`,
+  `mayan/find_calendar_round_full`) run no code that changed. Only the error codec and CI
+  are new.
+- **The 3.3.2 rows in `bench-history.csv` are clean.** They were recorded at load 2, with
+  `serial/mcd_json_roundtrip` at 619 µs, in line with the A/B. They carry `3140b05`, because
+  they were recorded before the 3.3.2 commit.
+
+### Verified
+
+- **Both output dumps (1,771 and 6,660 lines) are byte-identical to 3.3.0 and 3.3.1.**
+- **All suites pass when built with `CYRIUS_DCE=1`** (2,324 assertions), and under
+  `cyrius test --bounds`.
+- **The fuzz harness passes.** It now also feeds random JSON to `sk_err_from_json`.
+- **All the new gates are clean:** `cyrius audit` exits 0, execution coverage passes its
+  gate at 95 %, and `./scripts/dep-policy.sh` is clean.
+
 ## [3.3.1] — 2026-12-01
 
 **`rust-old/` is retired, and two parity gaps found on the way out are closed** (ADR-011).

@@ -39,6 +39,7 @@ modules = [
     "src/persian.cyr",
     "src/epoch.cyr",
     "src/serial_util.cyr",
+    "src/serial_error.cyr",
     "src/serial_gregorian.cyr",
     "src/serial_roman.cyr",
     "src/serial_greek.cyr",

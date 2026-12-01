@@ -38,6 +38,7 @@ sankhya/
 │   │
 │   │  ── serial layer (one JSON module per domain module) ──
 │   ├── serial_util.cyr          — sk_json_* builders + bayan parse entry (sk_json_parse)
+│   ├── serial_error.cyr         — SkErr JSON ({"InvalidDate":"…"}), from 3.3.2
 │   ├── serial_gregorian.cyr     serial_roman.cyr     serial_greek.cyr    serial_vedic.cyr
 │   ├── serial_mayan.cyr         serial_aztec.cyr     serial_coptic.cyr   serial_egyptian.cyr
 │   ├── serial_babylonian.cyr    serial_hebrew.cyr    serial_islamic.cyr  serial_astro.cyr
@@ -51,7 +52,7 @@ sankhya/
 ├── dist/
 │   └── sankhya.cyr              — single-file consumer bundle (cyrius distlib)
 ├── docs/                        — ADRs, architecture, guides, roadmap and state
-├── scripts/                     — bench-history.sh, version-bump.sh
+├── scripts/                     — bench-history.sh, version-bump.sh, dep-policy.sh
 └── build/                       — compiled artifacts (gitignored, regenerated)
 ```
 
@@ -200,15 +201,16 @@ The Cyrius-era ADRs:
 
 - [ADR-006](../adr/006-always-on-dependencies.md) — varna / itihas / avatara compiled in unconditionally
 - [ADR-007](../adr/007-input-domain-guards.md) — reject inputs the Rust types ruled out
-- [ADR-008](../adr/008-accuracy-corrections-to-the-rust-oracle.md) — correct the Rust oracle where it disagrees with its sources
+- [ADR-008](../adr/008-accuracy-corrections-to-the-rust-oracle.md) — correct values carried over from the Rust where they disagree with their sources
 - [ADR-009](../adr/009-result-returning-decoders.md) — `<type>_from_json` returns a Result, as serde did
 - [ADR-010](../adr/010-context-decoding-through-upstream-codecs.md) — `MultiCalendarDate` context decodes through itihas's and avatara's codecs
-- [ADR-011](../adr/011-retire-rust-old.md) — retire `rust-old/`; the oracle is the `2.0.0` tag, and the remaining divergences are listed
+- [ADR-011](../adr/011-retire-rust-old.md) — retire `rust-old/` (the Rust source stays at the `2.0.0` tag) and list where sankhya's behaviour differs from it
 
 ## Design Principles
 
 - **Historically accurate** — real formulas, real correlations, primary sources cited. The
-  Rust 2.0.0 source (git tag `2.0.0`) is the parity oracle, corrected where ADR-008 says.
+  sources decide a value, not the Rust 2.0.0 crate, which set only the port's functional
+  scope (ADR-008 lists where the two disagreed).
 - **Pure & deterministic** — no I/O, no global mutation beyond lazy-init caches.
 - **Every type round-trips** — a `serial_*` module for each domain module, verified
   by its `serial_<module>` suite; `serial_malformed` feeds every decoder hostile JSON.

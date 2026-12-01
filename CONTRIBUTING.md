@@ -3,8 +3,9 @@
 Thank you for your interest in contributing to Sankhya.
 
 Sankhya is a Cyrius library (toolchain pinned in `cyrius.cyml`), ported from the Rust
-v2.0.0 crate. The Rust source is in git at the `2.0.0` tag and is the reference oracle for
-ported behaviour (see [Cross-checking against Rust](#cross-checking-against-rust)).
+v2.0.0 crate, whose source is in git at the `2.0.0` tag. The port carries every capability
+of that crate. Correctness is judged against primary sources, not against the Rust (see
+[The Rust crate](#the-rust-crate)).
 
 ## Development Workflow
 
@@ -16,8 +17,7 @@ ported behaviour (see [Cross-checking against Rust](#cross-checking-against-rust
 5. Push the branch and open a pull request against `main`
 
 Keep PRs focused on one module or one logical change. A PR that changes a domain
-module's output should say what it was checked against: the primary source, and for
-ported behaviour the Rust 2.0.0 source.
+module's output should say which primary source it was checked against, and how.
 
 ## Prerequisites
 
@@ -30,12 +30,15 @@ ported behaviour the Rust 2.0.0 source.
 | `cyrius build src/main.cyr build/sankhya` | Build the smoke-test binary |
 | `CYRIUS_DCE=1 cyrius build src/main.cyr build/sankhya` | Build (dead-code-elimination optimized) |
 | `./build/sankhya` | Run the CLI smoke test |
-| `cyrius test tests/tcyr` | Run the full suite (35 `.tcyr` suites, 2,265 assertions) — expect `35 passed, 0 failed` |
+| `cyrius test tests/tcyr` | Run the full suite (35 `.tcyr` suites, 2,284 assertions) — expect `35 passed, 0 failed` |
 | `cyrius bench tests/sankhya.bcyr` | Run the 24 benchmarks |
 | `cyrius lint <file>` | Lint one file (CI lints every `src/*.cyr`) |
 | `cyrius fmt <file> --check` | Check formatting (`cyrius fmt <file>` rewrites in place) |
 | `cyrius distlib` | Build the consumer bundle `dist/sankhya.cyr` |
 | `./scripts/bench-history.sh` | Run benchmarks + record history to `bench-history.csv` |
+| `cyrius audit` | Full gate: fmt, lint and docs over `src/` and `tests/`, then suites and benches |
+| `cyrius coverage --exec --min 90` | Execution coverage of `src/` functions, gated at 90 % |
+| `./scripts/dep-policy.sh` | Dependency policy: include safety, first-party tag-pinned deps, licences |
 
 ## Layout
 
@@ -68,29 +71,29 @@ ported behaviour the Rust 2.0.0 source.
 7. Update the README module table.
 8. Verify: `cyrius build src/main.cyr build/sankhya && cyrius test tests/tcyr`.
 
-## Cross-checking against Rust
+## The Rust crate
 
-The Rust v2.0.0 crate (9,857 lines, 17 files) is the reference oracle. It is not
-in the tree: read it from git at the `2.0.0` tag, where it sits at the repo root.
-It is not built, tested or maintained, and `cargo` is never run against it.
+The Rust v2.0.0 crate (9,857 lines, 17 files) is not in the tree: read it from git at
+the `2.0.0` tag, where it sits at the repo root. It is not built, tested or maintained,
+and `cargo` is never run against it.
 
 ```sh
 git show 2.0.0:src/hebrew.rs             # a module (tests are its #[cfg(test)] mod)
 git show 2.0.0:tests/integration.rs      # also tests/adversarial.rs, benches/, examples/
 ```
 
-- Ported behaviour must give the same results as the Rust for the same inputs:
-  calendar round-trips, numeral conversions, reciprocals, epoch correlations,
-  coordinate transforms. The ported suites hold the Rust's expected values.
-- The Rust is the oracle, not ground truth. Where sankhya deliberately differs, an ADR
-  records it:
+- **It sets the port's functional scope.** Every capability it had exists here
+  (complete at 3.0.0). Read it to see what a function is for.
+- **It is not a reference for values, messages or formats.** Accuracy against the
+  primary source decides. The Rust had real errors, and where it disagreed with its own
+  sources, sankhya follows the sources (ADR-008).
+- **Record changes:** a change to established output goes in the CHANGELOG, and a
+  design-level one in an ADR. Where sankhya's behaviour differs from the Rust:
   - ADR-007: input guards
   - ADR-008: accuracy corrections
   - ADR-009: Result-returning decoders
   - ADR-010: context decoding
   - ADR-011: the rest, found when `rust-old/` was retired
-
-  Any other divergence is a bug unless a new ADR records it.
 
 The Rust crate gated `varna` / `itihas` / `avatara` behind optional Cargo
 features. Cyrius has no feature-flag system yet, so those siblings are

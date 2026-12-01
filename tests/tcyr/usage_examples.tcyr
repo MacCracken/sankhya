@@ -249,6 +249,19 @@ fn ex_json() {
     return 0;
 }
 
+# Error display text and JSON (3.3.2).
+fn ex_errors() {
+    var d_t, d_v = gregorian_to_jdn(gregorian_date_new(2024, GM_JANUARY, 0));
+    var text = sk_err_to_str(d_v);           # "invalid date: day 0 out of range for January 2024 (max 31)"
+    var ej = sk_err_to_json(d_v);            # {"InvalidDate":"day 0 out of range for January 2024 (max 31)"}
+    var back_t, back_v = sk_err_from_json(sk_json_parse(ej));   # Ok(SkErr)
+    var same_err = sk_err_eq(d_v, result_unwrap(back_t, back_v));   # 1
+    ok(str_eq_cstr(text, "invalid date: day 0 out of range for January 2024 (max 31)"), "usage: error text");
+    ok(str_eq_cstr(ej, "{\"InvalidDate\":\"day 0 out of range for January 2024 (max 31)\"}"), "usage: error JSON");
+    assert_eq(same_err, 1, "usage: error JSON round trip");
+    return 0;
+}
+
 # Run every usage-guide example and print the assert_summary; returns its exit code.
 fn main() {
     alloc_init();
@@ -262,6 +275,7 @@ fn main() {
     ex_islamic();
     ex_convert();
     ex_json();
+    ex_errors();
     return assert_summary();
 }
 

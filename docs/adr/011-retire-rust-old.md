@@ -1,11 +1,11 @@
-# 011 — Retire `rust-old/`; read the Rust oracle from the `2.0.0` tag
+# 011 — Retire `rust-old/`; the Rust source stays at the `2.0.0` tag
 
-**Status**: Accepted (v3.3.1)
+**Status**: Accepted (v3.3.1); amended in 3.3.2, where accuracy, not the Rust, is the correctness bar
 **Date**: 2026-11-20
 
 ## Context
 
-From 3.0.0 to 3.3.0 the tree carried the Rust 2.0.0 crate in `rust-old/` as the parity oracle.
+From 3.0.0 to 3.3.0 the tree carried the Rust 2.0.0 crate in `rust-old/` as the port's reference.
 It was never built or edited. Every file in it except `LINES_OF_RUST.txt`, a one-line count
 (9857), is byte-identical to the crate at the repo root of the `2.0.0` tag: each has the same
 git blob. Nothing outside it read it. No script, workflow, manifest, include or test opened a
@@ -21,21 +21,23 @@ A parity audit on 2026-11-20 read the Rust and the Cyrius side by side:
 - **Data tables:** they match, apart from the ADR-008 corrections.
 
 The audit also found what follows. Some of it needed doing before the copy left, because the
-prose existed only in the Rust. The rest is recorded here, so the oracle's knowledge does not
-depend on someone rereading the Rust.
+prose existed only in the Rust. The rest is recorded here, so what the Rust knew does not
+depend on someone rereading it.
 
 ## Decision
 
-**`rust-old/` leaves the tree.** The oracle stays where it already was: git tag `2.0.0`,
-with the crate at the repo root.
+**`rust-old/` leaves the tree.** The Rust source stays where it already was: git tag
+`2.0.0`, with the crate at the repo root.
 
 ```sh
 git show 2.0.0:src/<module>.rs     # also tests/, benches/, examples/, Cargo.toml
 ```
 
-The correctness bar is unchanged. Ported behaviour must match the Rust, except where
-ADR-006 to ADR-010 or this ADR say otherwise. The ported suites hold the Rust's expected
-values.
+**The correctness bar (amended in 3.3.2):** accuracy against primary sources. The Rust set
+the port's functional scope, and that scope is complete. Its values, messages and formats are
+not a reference. The table below records where sankhya's behaviour differs from the Rust,
+for anyone comparing the two; a difference is a bug only when the sources say so. (As
+accepted in 3.3.1, this paragraph said that ported behaviour must match the Rust.)
 
 **Done before retiring:**
 
@@ -57,7 +59,7 @@ the roadmap.
 | Area | Rust 2.0.0 | sankhya | Status |
 |------|-----------|---------|--------|
 | `chinese_remainder` | Computes in u128, so it solves any system whose answer fits u64 | Until 3.3.1, returned None once the product of the moduli passed 2^62. From 3.3.1 it is exact up to a product of 2^128 − 1, as Rust's `checked_mul` allowed. An answer in 2^63..2^64 is None, because i64 cannot hold it | Fixed in 3.3.1 (roadmap #16); the i64 cap is accepted |
-| `SankhyaError` | thiserror `Display` (`"invalid date: …"`) and serde derives | `SkErr{code, msg}` keeps the message, but there is no prefixed text and no JSON codec | Gap, roadmap #17 |
+| `SankhyaError` | thiserror `Display` (`"invalid date: …"`) and serde derives | Until 3.3.2, `SkErr{code, msg}` kept the message but had no display text and no JSON codec. From 3.3.2 `sk_err_to_str` gives `"<kind>: <message>"`, and `serial_error.cyr` gives `{"InvalidDate":"…"}` JSON | Fixed in 3.3.2 (roadmap #17) |
 | Negative inputs to `babnum_from_value`, `cuneiform_digit`, `to_greek_numeral`, `meru_prastara`, `katapayadi_encode*`, `to_devanagari_digits` and `sothic_drift` | The u32/usize argument types ruled them out | Until 3.3.1, a garbage `Ok` or `""`, and `sothic_drift(-4)` gave -1.0. From 3.3.1 the Result-returning functions return Err, `sothic_drift` wraps into the previous cycle, and the three total renderers document `""` | Fixed in 3.3.1 (roadmap #18) |
 | `star(code)` with a hand-built out-of-range StarName | Unrepresentable | Until 3.3.1 it aborted in `vec_get`. From 3.3.1 the lookups return 0 and `heliacal_rising` / `star_rise_azimuth` return Err; `star_code_valid` checks a code | Fixed in 3.3.1 (roadmap #18) |
 | `isopsephy` | varna 1.0 refused ϛ, ϟ and ϡ | varna ≥ 2 maps them (`"ϛϟϡ"` gives 996) | Accepted |
@@ -68,6 +70,8 @@ the roadmap.
 | `heliacal_rising` error text | Printed `jdn_start` as an f64 | Prints it truncated to an integer | Accepted |
 | Bench workloads | Each criterion iteration runs an N-op loop | Each `_b_` call is one op. 13 of 16 do 1/N of the work, four use narrower inputs, and `cubic_newton` drops x³ + 6x − 20 | Accepted; not comparable to criterion numbers |
 | Integration JDN round trips | Within `f64::EPSILON` | Within 1e-7. The fuzz harness checks exact round trips | Accepted |
+| `&'static str` fields (star names, decan names, Antikythera cycles) | serde_json's borrowed deserialization refused escaped strings | Escaped strings are accepted | Accepted in 3.3.2 (roadmap #13 dropped: format-copying only) |
+| `sk_f64_display` in error messages | Rust's `Display` printed every digit | \|x\| ≥ 1e21 and \|x\| < 1e-6 are written in exponent form | Accepted in 3.3.2 (roadmap #14 dropped: format-copying only) |
 
 ## Consequences
 
@@ -75,9 +79,9 @@ the roadmap.
   - The tree holds one implementation.
   - No stale `cargo` instruction or `rust-old/` path is left to mislead a contributor or an
     agent.
-  - The oracle's undocumented knowledge (sources, glosses, divergences) is now in the tree.
+  - Knowledge that lived only in the Rust (sources, glosses, differences) is now in the tree.
 - **Negative:**
-  - Reading the oracle needs git and the `2.0.0` tag. A shallow clone without tags must run
+  - Reading the Rust needs git and the `2.0.0` tag. A shallow clone without tags must run
     `git fetch --tags` first.
 - **Neutral:**
   - CHANGELOG entries up to 3.3.0 still name `rust-old/`, as history.

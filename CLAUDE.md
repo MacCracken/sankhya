@@ -8,7 +8,7 @@ historical calendars, and archaeoastronomy for AGNOS.
 - **Type**: Cyrius library (ported from Rust v2.0.0; the Rust source is in git at tag `2.0.0`)
 - **License**: GPL-3.0-only
 - **Compiler**: Cyrius 6.7.18 — pinned in `cyrius.cyml` `[package].cyrius`
-- **Version**: SemVer 3.3.1 — `VERSION` at the project root is the source of truth
+- **Version**: SemVer 3.3.2 — `VERSION` at the project root is the source of truth
   (`cyrius.cyml` derives it via `${file:VERSION}`); do not inline the number elsewhere
 - **Consumers**: hisab (higher mathematics, as an optional companion), and the wider AGNOS
   ecosystem needing historical/ancient computations, calendar systems, or archaeoastronomy
@@ -17,7 +17,7 @@ historical calendars, and archaeoastronomy for AGNOS.
 
 | Module | Contents |
 |--------|----------|
-| `error` | `SankhyaError` codes + `SkErr {code, msg}` record (message-preserving), `sk_fail`/`sk_result_code` |
+| `error` | `SankhyaError` codes + `SkErr {code, msg}` record (message-preserving), `sk_fail`/`sk_result_code`, `sk_err_to_str` display text (JSON in `serial_error`) |
 | `util` | Euclidean `rem_euclid`/`div_euclid`/`int_abs`, string case helpers, `vec_sort` |
 | `f64_util` | `f64_fmod`/`f64_approx_eq`/NaN·Inf guards, shared `J2000_JDN`/`JULIAN_YEAR_DAYS` |
 | `mayan` | Vigesimal numbers, Long Count, Tzolkin, Haab, Calendar Round, Venus tables |
@@ -59,14 +59,16 @@ historical calendars, and archaeoastronomy for AGNOS.
 ## Key Principles
 
 - **All math must be historically accurate** — real formulas, real correlations, cite primary sources.
-- **Match the Rust 2.0.0 behaviour** — the correctness bar is "matches what the Rust did", and the
-  ported suites carry its expected values. Read the Rust from git when a question needs it:
-  `git show 2.0.0:src/<module>.rs` (also `tests/`, `benches/`, `examples/`). It is the parity
-  oracle, not ground truth: check a doubtful value against its cited source (ADR-008). Diverge
-  only with an ADR (ADR-007 lists the input-domain guards, ADR-008 the accuracy corrections, as of 3.1.3;
-  ADR-009 the Result-returning decoders, 3.2.0; ADR-010 the context decoding through
-  itihas's and avatara's codecs, 3.3.0; ADR-011 the remaining divergences, found when
-  `rust-old/` was retired).
+- **Accuracy is the oracle** — a value is right when it agrees with its primary source (Meeus,
+  Dershowitz & Reingold, the tablets, …), checked independently, never because another
+  implementation agrees. **Rust parity was functional only:** the port carries every capability
+  of the Rust 2.0.0 crate (complete at 3.0.0), and the Rust shows what a function is for
+  (`git show 2.0.0:src/<module>.rs`, also `tests/`, `benches/`, `examples/`). Its values,
+  messages and formats are not a reference; it had real errors (ADR-008). Record a change to
+  established output in the CHANGELOG, and a design-level one in an ADR (ADR-007 input guards
+  and ADR-008 accuracy corrections, 3.1.3; ADR-009 Result-returning decoders, 3.2.0; ADR-010
+  context decoding through itihas's and avatara's codecs, 3.3.0; ADR-011 the differences from
+  the Rust, recorded when `rust-old/` was retired).
 - **Zero panics** — no `unwrap`; every fallible path returns a `Result` (`Ok`/`sk_fail`) or a
   sentinel; check every fallible stdlib call. The adversarial suite enforces "Err or finite, never NaN/Inf".
 - **Euclidean modulo for calendars** — `rem_euclid`/`div_euclid` (not bare `%`/`/`) wherever an
@@ -93,7 +95,9 @@ historical calendars, and archaeoastronomy for AGNOS.
 | Run benchmarks | `cyrius bench tests/sankhya.bcyr` |
 | Build dist bundle | `cyrius distlib` → `dist/sankhya.cyr` |
 | Lint / format | `cyrius lint <file>` / `cyrius fmt <file> [--check]` |
-| Full gate | `cyrius audit` |
+| Full gate | `cyrius audit` (CI runs it) |
+| Coverage gate | `cyrius coverage --exec --min 90` |
+| Dependency policy | `./scripts/dep-policy.sh` (after `cyrius deps`) |
 
 **Never run `cargo` / `clippy` / `rustc` / `cargo-audit` / `cargo-deny`** against the project —
 those are stale pre-3.0 references. Rust survives only in git history, at tag `2.0.0`.

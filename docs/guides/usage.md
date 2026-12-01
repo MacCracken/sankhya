@@ -206,6 +206,22 @@ var day = jdn_to_hijri(f64_parse("2460767.5"));         # "3 Shawwal 1446 AH"
 var leap = hijri_is_leap(hijri_date_year(day));         # 0
 ```
 
+### Heliacal rising
+
+`heliacal_rising` finds a catalog star's first appearance at dawn after a start JD, for an
+observer's latitude and longitude. It uses the classical arcus visionis test: the star on the
+true horizon while the Sun is far enough below it. That puts Sirius within a day of the dated
+Egyptian risings (ADR-013). `next_sopdet_rising` is the same search for Sirius on the Memphis
+meridian.
+
+```cyrius
+# Sirius at Memphis in 239 BCE (Julian), searching from noon on 1 June
+var h_t, h_v = heliacal_rising(SN_SIRIUS, f64_parse("1634280.0"), f64_parse("29.85"), f64_parse("31.25"));
+var rising = he_jdn(result_unwrap(h_t, h_v));   # JD 1634328.0: 19 July, as the Canopus decree records
+var av = arcus_visionis(f64_from(1));            # 11.5 degrees for a first-magnitude star (Schoch)
+var s_t, s_v = next_sopdet_rising(f64_from(2451545), f64_from(30));   # Ok(JD 2451761.0): 4 August 2000
+```
+
 ### Cross-calendar `convert()`
 
 The `epoch` capstone bridges every system. Wrap a source date in a

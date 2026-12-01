@@ -8,7 +8,7 @@ historical calendars, and archaeoastronomy for AGNOS.
 - **Type**: Cyrius library (ported from Rust v2.0.0; the Rust source is in git at tag `2.0.0`)
 - **License**: GPL-3.0-only
 - **Compiler**: Cyrius 6.7.18 — pinned in `cyrius.cyml` `[package].cyrius`
-- **Version**: SemVer 3.3.3 — `VERSION` at the project root is the source of truth
+- **Version**: SemVer 3.4.0 — `VERSION` at the project root is the source of truth
   (`cyrius.cyml` derives it via `${file:VERSION}`); do not inline the number elsewhere
 - **Consumers**: hisab (higher mathematics, as an optional companion), and the wider AGNOS
   ecosystem needing historical/ancient computations, calendar systems, or archaeoastronomy
@@ -51,10 +51,10 @@ historical calendars, and archaeoastronomy for AGNOS.
 - **avatara** (git dep, always-on) — `epoch` Saptarishi archetype profiles, via its
   `dist/avatara-json.cyr` bundle (the profile JSON codec; bayan comes from the stdlib monolith).
 
-> The Rust crate gated varna/itihas/avatara behind optional Cargo features. Cyrius has no
-> feature-flag system yet, so they are **always-on** dependencies here — full functional parity,
-> nothing dropped. Re-introducing true optional/feature gating is a backlog item (see
-> `docs/development/roadmap.md`) pending Cyrius support.
+> The Rust crate gated varna/itihas/avatara behind optional Cargo features. Cyrius features
+> cannot gate code yet (no feature → define link, no transitive features), so they are
+> **always-on** dependencies here — full functional parity, nothing dropped. Optional deps are
+> the roadmap's 3.7.x line (`docs/development/roadmap.md`), pending that Cyrius support.
 
 ## Key Principles
 
@@ -68,7 +68,8 @@ historical calendars, and archaeoastronomy for AGNOS.
   established output in the CHANGELOG, and a design-level one in an ADR (ADR-007 input guards
   and ADR-008 accuracy corrections, 3.1.3; ADR-009 Result-returning decoders, 3.2.0; ADR-010
   context decoding through itihas's and avatara's codecs, 3.3.0; ADR-011 the differences from
-  the Rust, recorded when `rust-old/` was retired; ADR-012 accuracy corrections, 3.3.3).
+  the Rust, recorded when `rust-old/` was retired; ADR-012 accuracy corrections, 3.3.3; ADR-013 heliacal
+  visibility, proper motion and the Persian range, 3.4.0).
 - **Zero panics** — no `unwrap`; every fallible path returns a `Result` (`Ok`/`sk_fail`) or a
   sentinel; check every fallible stdlib call. The adversarial suite enforces "Err or finite, never NaN/Inf".
 - **Euclidean modulo for calendars** — `rem_euclid`/`div_euclid` (not bare `%`/`/`) wherever an

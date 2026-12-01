@@ -54,11 +54,8 @@ var EGY_F64_360 = 0;
 var EGY_F64_10 = 0;
 var EGY_F64_365 = 0;
 var EGY_F64_1461 = 0;
-var EGY_F64_30 = 0;
 var EGY_F64_60 = 0;
 var EGY_F64_NEG60 = 0;
-var EGY_F64_2000 = 0;
-var EGY_F64_200 = 0;
 
 var egy_consts_done = 0;
 
@@ -72,11 +69,8 @@ fn egyptian_init() {
     EGY_F64_10 = f64_from(10);
     EGY_F64_365 = f64_from(365);
     EGY_F64_1461 = f64_from(1461);
-    EGY_F64_30 = f64_from(30);
     EGY_F64_60 = f64_from(60);
     EGY_F64_NEG60 = f64_neg(f64_from(60));
-    EGY_F64_2000 = f64_from(2000);
-    EGY_F64_200 = f64_from(200);
     egy_consts_done = 1;
     return 0;
 }
@@ -393,8 +387,8 @@ fn decan_from_longitude(degrees) {
 # heliacal rising is its first visibility at dawn after its period of
 # invisibility (conjunction with the Sun). At Memphis (30 degrees N) it
 # historically occurred around July 19 (Julian), shifting by roughly 1 day per
-# degree of latitude. next_sopdet_rising approximates it from the Sothic drift
-# model; precise computation needs external ephemeris data.
+# degree of latitude. next_sopdet_rising computes it with astro's heliacal model
+# (3.4.0, ADR-013), which matches the dated risings to within a day.
 # ---------------------------------------------------------------------------
 
 # Sopdet (Sirius) — decan #20 (0-indexed 19).
@@ -459,8 +453,12 @@ fn sothic_position(jdn) {
     return sothicpos_new(cycle_number, year_u32, drift);
 }
 
-# Predict the JDN of the next heliacal rising of Sopdet after a given JDN for a
-# geographic latitude. Errors (InvalidDate) if latitude outside -60..=60.
+# Predict the JDN of the next heliacal rising of Sopdet (Sirius) after a given JDN for a
+# geographic latitude, on the Memphis meridian (31.25 E). Errors (InvalidDate) if latitude is
+# outside -60..=60. From 3.4.0 this is astro's heliacal_rising for Sirius (ADR-013): the
+# classical arcus visionis model, within a day of the Canopus decree, Censorinus and today's
+# risings. Until then it was 1 January + 200 days + 1 day per degree from 30 N, which ignored
+# precession and ran two weeks early by 2000 CE. The result is jdn plus whole days.
 #must_use
 fn next_sopdet_rising(jdn, latitude) {
     egy_ensure();
@@ -476,20 +474,10 @@ fn next_sopdet_rising(jdn, latitude) {
         return sk_fail(SKE_INVALID_DATE, str_builder_build(sb1));
     }
 
-    var latitude_offset = f64_sub(latitude, EGY_F64_30);
-
-    # year_approx = 2000 + (jdn - J2000) / 365.25
-    var year_approx = f64_add(EGY_F64_2000, f64_div(f64_sub(jdn, J2000_JDN), JULIAN_YEAR_DAYS));
-    # jan1_jdn = J2000 + (floor(year_approx) - 2000) * 365.25
-    var jan1_jdn = f64_add(J2000_JDN, f64_mul(f64_sub(f64_floor(year_approx), EGY_F64_2000), JULIAN_YEAR_DAYS));
-    # rising_jdn = jan1_jdn + 200 + latitude_offset
-    var rising_jdn = f64_add(f64_add(jan1_jdn, EGY_F64_200), latitude_offset);
-
-    var passed = f64_le(rising_jdn, jdn);
-    if (passed == 1) {
-        return Ok(f64_add(rising_jdn, JULIAN_YEAR_DAYS));
-    }
-    return Ok(rising_jdn);
+    # The rising strictly after jdn's day, judged on the Memphis meridian.
+    var t, v = heliacal_rising(SN_SIRIUS, f64_add(jdn, f64_from(1)), latitude, f64_parse("31.25"));
+    if (is_ok(t) == 0) { return Err(v); }
+    return Ok(he_jdn(v));
 }
 
 # ---------------------------------------------------------------------------

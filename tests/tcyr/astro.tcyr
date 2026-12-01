@@ -71,6 +71,53 @@ fn test_sun_vs_ephemeris() {
     return 0;
 }
 
+# The JD heliacal_rising gives for Sirius from noon UT on `start` at lat / lon, minus `want`
+# (a noon JD): the error in days.
+fn sirius_rising_error(start, lat, lon, want) {
+    var t, v = heliacal_rising(SN_SIRIUS, f64_parse(start), f64_parse(lat), f64_parse(lon));
+    if (is_ok(t) == 0) { return 999; }
+    return f64_to(f64_sub(he_jdn(v), f64_parse(want)));
+}
+
+# Sirius's heliacal rising against dated records (3.4.0, ADR-013). Julian dates, Memphis at
+# 29.85 N, 31.25 E: the Canopus decree's 19 July 239 BCE (JD 1634328) and Censorinus's
+# 21 July 139 CE (JD 1772029); Ptolemy's Phaseis gives 22 July for 31 N (JD 1772030). Cairo
+# today: 3 August (Gregorian; JD 2451760, Sky & Telescope). Within one day of each.
+fn test_heliacal_records() {
+    assert_eq(sirius_rising_error("1634280.0", "29.85", "31.25", "1634328.0"), 0, "Canopus decree, 19 Jul 239 BCE");
+    var c = sirius_rising_error("1771979.0", "29.85", "31.25", "1772029.0");
+    ok(c >= 0 - 1 && c <= 1, "Censorinus, 21 Jul 139 CE, within a day");
+    var p = sirius_rising_error("1771979.0", "31.0", "31.25", "1772030.0");
+    ok(p >= 0 - 1 && p <= 1, "Ptolemy Phaseis 31 N, 22 Jul, within a day");
+    var m = sirius_rising_error("2451697.0", "30.04", "31.24", "2451760.0");
+    ok(m >= 0 - 1 && m <= 1, "Cairo 2000, 3 Aug, within a day");
+    # Further north is later: about a day per degree of latitude near 30 N.
+    var north = sirius_rising_error("2451697.0", "40.0", "31.24", "2451760.0");
+    ok(north > m, "40 N rises later than Cairo");
+    # Proper motion (Hipparcos new reduction): none at J2000.0, 0.82 deg north for Sirius by
+    # 239 BCE against its precessed J2000 place.
+    ok(f64_eq(star_pm_ra(SN_SIRIUS), f64_parse("-546.01")), "Sirius mu_alpha* -546.01 mas/yr");
+    ok(f64_eq(star_pm_dec(SN_SIRIUS), f64_parse("-1223.07")), "Sirius mu_delta -1223.07 mas/yr");
+    ok(f64_eq(star_pm_ra(99), f64_from(0)), "no proper motion for an unknown code");
+    var at_epoch = star_position_at(SN_SIRIUS, J2000_JDN);
+    var tiny = f64_parse("0.000000001");
+    ok(f64_approx_eq(cc_dec_degrees(at_epoch), cc_dec_degrees(star_j2000(SN_SIRIUS)), tiny), "no motion at J2000");
+    var j239 = f64_parse("1634328.0");
+    var moved = star_position_at(SN_SIRIUS, j239);
+    var fixed = precess_coordinates(star_j2000(SN_SIRIUS), J2000_JDN, j239);
+    var ddec = f64_sub(cc_dec_degrees(moved), cc_dec_degrees(fixed));
+    var in_band = f64_gt(ddec, f64_parse("0.80")) == 1 && f64_lt(ddec, f64_parse("0.84")) == 1;
+    ok(in_band, "Sirius 0.82 deg north in 239 BCE");
+    # Schoch's table: 9.5 at magnitude -1, 10.5 at 0, 11.5 at 1, 13.5 at 2, 16 at 3.
+    ok(f64_eq(arcus_visionis(f64_from(0 - 1)), f64_parse("9.5")), "arcus visionis m=-1");
+    ok(f64_eq(arcus_visionis(f64_from(0)), f64_parse("10.5")), "arcus visionis m=0");
+    ok(f64_eq(arcus_visionis(f64_from(1)), f64_parse("11.5")), "arcus visionis m=1");
+    ok(f64_eq(arcus_visionis(f64_from(2)), f64_parse("13.5")), "arcus visionis m=2");
+    ok(f64_eq(arcus_visionis(f64_from(3)), f64_from(16)), "arcus visionis m=3");
+    ok(f64_eq(arcus_visionis(f64_parse("1.5")), f64_parse("12.5")), "arcus visionis m=1.5 interpolates");
+    return 0;
+}
+
 # Run every astro test case and print the assert_summary; returns its exit code.
 fn main() {
     alloc_init();
@@ -273,6 +320,7 @@ fn main() {
 
     test_star_code_range();
     test_sun_vs_ephemeris();
+    test_heliacal_records();
     return assert_summary();
 }
 

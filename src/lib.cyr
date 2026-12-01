@@ -21,11 +21,11 @@ include "src/vedic.cyr"
 include "src/mayan.cyr"
 include "src/aztec.cyr"
 include "src/coptic.cyr"
+include "src/astro.cyr"
 include "src/egyptian.cyr"
 include "src/babylonian.cyr"
 include "src/hebrew.cyr"
 include "src/islamic.cyr"
-include "src/astro.cyr"
 
 # --- wave 2 (depend on gregorian) ---
 include "src/chinese.cyr"

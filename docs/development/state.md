@@ -5,7 +5,7 @@
 
 ## Version
 
-**3.3.3** — cyrius pin 6.7.18, with the sibling deps at their latest tags (varna 2.6.0,
+**3.4.0** — cyrius pin 6.7.18, with the sibling deps at their latest tags (varna 2.6.0,
 itihas 2.7.0, avatara 2.17.0).
 The Rust→Cyrius port completed at 3.0.0 (2026-07-21); 3.0.1 migrated to the cyrius 6.6.x
 `Result` value form, 3.1.0 moved to the 6.7 language minor, 3.1.2 cleared the line-length
@@ -39,7 +39,7 @@ sankhya's behaviour differs from it.
 
 ## Tests
 
-`cyrius test tests/tcyr` → **35 suites, 0 failed** (2,300 assertions, plus 40 in
+`cyrius test tests/tcyr` → **35 suites, 0 failed** (2,332 assertions, plus 40 in
 `tests/foundation.tcyr`). Besides the per-module, serial round-trip, integration and
 adversarial suites ported from Rust, three were added at 3.1.3: `serial_malformed`
 (every decoder on hostile JSON), `lazy_init` (no init calls, logging off) and
@@ -63,7 +63,7 @@ and two undefined-function warnings in the `serial_chinese` suite (it links no g
 module and never reaches them). Every `src/*.cyr` passes `cyrius fmt --check` and lints
 with 0 warnings; CI gates both, line length included. `cyrius audit` exits 0 from 3.1.3
 (fmt, lint and docs all pass). Its docs count had been inflated by a cyrius bug: it walks
-`tests/tcyr/` three times (roadmap #7).
+`tests/tcyr/` three times (an upstream report on the roadmap).
 
 ## Dependencies
 
@@ -82,6 +82,8 @@ Declared in `cyrius.cyml`:
 
 ## Next
 
-See [`roadmap.md`](roadmap.md). Top backlog item: re-introduce optional/feature-gated deps.
-Cyrius has `optional` deps and `[features]` (since 6.3.1), but a feature only decides
-whether a dep is resolved, not which code compiles, so the deps stay always-on for now.
+See [`roadmap.md`](roadmap.md), planned as release lines. 3.4.0 closed the 3.4.x line
+(ADR-013); the rest wait on upstream releases:
+- **3.5.x**: leaner dependencies, once itihas, avatara and varna ship what it needs.
+- **3.6.x**: decode error positions, once bayan keeps them.
+- **3.7.x**: optional sibling deps, once cyrius links features to code.

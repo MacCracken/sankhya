@@ -94,7 +94,7 @@ is 𝍬𝍡, not 𝍣𝍡. An empty place is still a space.
   - every solar longitude and declination, so heliacal-rising dates can move by a day;
   - every rod rendering with two or more digits.
 - **Neutral:** two items stay open:
-  - The heliacal model itself (roadmap #9) is unchanged.
+  - The heliacal model itself is unchanged; it is the roadmap's 3.4.x line.
   - The horizontal rod glyphs could move to varna if it adds them, which would be a varna
     release.
 

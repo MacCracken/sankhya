@@ -68,7 +68,7 @@ The decision stands, because the two halves still do not join up:
 - Features are read from the root manifest only; transitive `[features]` tables are not
   parsed. sankhya's own `default` would not reach hisab or any other consumer.
 
-Re-introducing the gating (roadmap #1) now waits on those two gaps, not on a features system.
+Re-introducing the gating (the roadmap's 3.7.x line) now waits on those two gaps, not on a features system.
 
 ## Alternatives Considered
 

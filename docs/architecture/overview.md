@@ -165,10 +165,10 @@ First-party sibling deps (git-tagged, **always-on** — see below):
 | `avatara` | 2.17.0 | Saptarishi archetype profiles on the epoch capstone; the `dist/avatara-json.cyr` bundle, which adds the profile JSON codec ([ADR-010](../adr/010-context-decoding-through-upstream-codecs.md)) |
 
 > **Always-on note.** The Rust crate gated `varna` / `itihas` / `avatara` behind
-> optional Cargo features. Cyrius has no feature-flag system yet, so these three
-> siblings are **always compiled in** — full functional parity, nothing dropped.
-> Re-introducing true optional/feature gating is a backlog item pending Cyrius
-> support (see [roadmap](../development/roadmap.md)).
+> optional Cargo features. Cyrius features cannot gate code yet (no feature → define
+> link, no transitive features), so these three siblings are **always compiled in** —
+> full functional parity, nothing dropped. Optional deps are the roadmap's 3.7.x line,
+> pending that Cyrius support (see [roadmap](../development/roadmap.md#37x--optional-sibling-deps)).
 
 ## Downstream Consumers
 
@@ -206,6 +206,7 @@ The Cyrius-era ADRs:
 - [ADR-010](../adr/010-context-decoding-through-upstream-codecs.md) — `MultiCalendarDate` context decodes through itihas's and avatara's codecs
 - [ADR-011](../adr/011-retire-rust-old.md) — retire `rust-old/` (the Rust source stays at the `2.0.0` tag) and list where sankhya's behaviour differs from it
 - [ADR-012](../adr/012-accuracy-corrections-3-3-3.md) — accuracy corrections: Babylonian epoch, Younger Dryas anchor, the Sun (checked against JPL Horizons), rod glyphs
+- [ADR-013](../adr/013-heliacal-visibility-and-persian-range.md) — classical heliacal visibility within a day of dated Sirius risings, star proper motion, the Persian calendar's range
 
 ## Design Principles
 

@@ -25,6 +25,29 @@ fn jdn_half(whole) {
     return f64_add(f64_from(whole), f64_div(f64_from(1), f64_from(2)));
 }
 
+# The Jalaali range (3.4.0, ADR-013): persian_to_jdn rejects a year outside -61..3177 AP, as
+# jalaali-js does; the two ends themselves convert.
+fn test_jalaali_range() {
+    ok(persian_year_in_range(0 - 61), "-61 AP in range");
+    ok(persian_year_in_range(3177), "3177 AP in range");
+    assert_eq(persian_year_in_range(0 - 62), 0, "-62 AP out of range");
+    assert_eq(persian_year_in_range(3178), 0, "3178 AP out of range");
+    var lo_t, lo_v = persian_to_jdn(persian_date_new(0 - 62, PM_ESFAND, 29));
+    assert_eq(sk_result_code(lo_t, lo_v), SKE_INVALID_DATE, "year -62 -> InvalidDate");
+    ok(str_eq_cstr(sk_err_msg(lo_v), "Persian year -62 outside -61..3177 AP, the range the Jalaali break table covers"),
+        "out-of-range message");
+    var hi_t, hi_v = persian_to_jdn(persian_date_new(3178, PM_FARVARDIN, 1));
+    assert_eq(sk_result_code(hi_t, hi_v), SKE_INVALID_DATE, "year 3178 -> InvalidDate");
+    var first_t, first_v = persian_to_jdn(persian_date_new(0 - 61, PM_FARVARDIN, 1));
+    ok(is_ok(first_t), "1 Farvardin -61 AP converts");
+    var last_t, last_v = persian_to_jdn(persian_date_new(3177, PM_ESFAND, 29));
+    ok(is_ok(last_t), "29 Esfand 3177 AP converts");
+    # jdn_to_persian stays total, and says when its year is an extrapolation.
+    var far = jdn_to_persian(f64_from(1000000));
+    assert_eq(persian_year_in_range(pd_year(far)), 0, "JDN 1000000 is outside the calendar's range");
+    return 0;
+}
+
 # Run every persian test case and print the assert_summary; returns its exit code.
 fn main() {
     alloc_init();
@@ -167,6 +190,7 @@ fn main() {
     var pd_t, pd_v = persian_to_jdn(persian_date_new(1403, PM_FARVARDIN, 0 - 5));
     assert_eq(sk_result_code(pd_t, pd_v), SKE_INVALID_DATE, "Persian day -5 -> InvalidDate");
 
+    test_jalaali_range();
     return assert_summary();
 }
 

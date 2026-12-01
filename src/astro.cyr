@@ -246,6 +246,7 @@ fn ar_deviation(p) { return load64(p + AR_DEV); }
 
 var astro_init_done = 0;
 var astro_star_vec = 0;
+var astro_pm_vec = 0;
 var astro_align_stars = 0;
 var astro_starname_names = 0;
 var astro_heltype_names = 0;
@@ -303,7 +304,13 @@ var PR_TH_2T = 0;   # 0.000217    * T, t^2
 var PR_TH_3 = 0;    # 0.041833    t^3 (subtracted)
 var PR_ARCSEC = 0;  # 3600
 
-var AV_K = 0;       # arcus visionis slope 1.7
+# Arcus visionis (3.4.0, ADR-013): Schoch's 1924 table for a star's first morning visibility,
+# by visual magnitude: -1 -> 9.5, 0 -> 10.5, 1 -> 11.5, 2 -> 13.5, 3 -> 16 degrees.
+var AV_0 = 0;       # 10.5 at magnitude 0
+var AV_1 = 0;       # 11.5 at magnitude 1
+var AV_2 = 0;       # 13.5 at magnitude 2
+var AV_3 = 0;       # 16 at magnitude 3
+var AV_SIRIUS = 0;  # 9.75: Sirius from dated Egyptian risings (Schaefer 2000; Gautschy), classical
 var SOL_DEC = 0;    # solstice declination 23.44
 
 # One catalog row from C-string fields: name, Bayer designation, constellation,
@@ -313,6 +320,45 @@ fn _star_add(v, name, bayer, constellation, ra, dec, mag) {
         f64_parse(ra), f64_parse(dec), f64_parse(mag));
     vec_push(v, rec);
     return 0;
+}
+
+# One proper-motion record {mu_alpha*, mu_delta} (f64 mas/yr), pushed onto v.
+fn _pm_add(v, mua, mud) {
+    var p = alloc(16);
+    store64(p, f64_parse(mua));
+    store64(p + 8, f64_parse(mud));
+    vec_push(v, p);
+    return 0;
+}
+
+# The catalog stars' proper motions (3.4.0, ADR-013), in StarName order: mu_alpha* (the RA
+# rate times cos dec) and mu_delta in mas/yr, from the Hipparcos new reduction (van Leeuwen
+# 2007, VizieR I/311). The Pleiades entry takes Alcyone's, the cluster's brightest member, at
+# whose position the catalog places the cluster. Sirius has moved about 0.8 degrees since
+# antiquity and Arcturus 1.4, enough to move a heliacal rising by a day.
+fn build_star_proper_motions() {
+    var v = vec_new();
+    _pm_add(v, "-546.01", "-1223.07");    # Sirius, HIP 32349
+    _pm_add(v, "19.93", "23.24");         # Canopus, HIP 30438
+    _pm_add(v, "200.94", "286.23");       # Vega, HIP 91262
+    _pm_add(v, "-1093.39", "-2000.06");   # Arcturus, HIP 69673
+    _pm_add(v, "1.31", "0.50");           # Rigel, HIP 24436
+    _pm_add(v, "-714.59", "-1036.80");    # Procyon, HIP 37279
+    _pm_add(v, "27.54", "11.30");         # Betelgeuse, HIP 27989
+    _pm_add(v, "63.45", "-188.94");       # Aldebaran, HIP 21421
+    _pm_add(v, "-12.11", "-23.30");       # Antares, HIP 80763
+    _pm_add(v, "-42.35", "-30.67");       # Spica, HIP 65474
+    _pm_add(v, "-626.55", "-45.80");      # Pollux, HIP 37826
+    _pm_add(v, "328.95", "-164.67");      # Fomalhaut, HIP 113368
+    _pm_add(v, "2.01", "1.85");           # Deneb, HIP 102098
+    _pm_add(v, "-248.73", "5.59");        # Regulus, HIP 49669
+    _pm_add(v, "44.48", "-11.85");        # Polaris, HIP 11767
+    _pm_add(v, "-56.34", "17.21");        # Thuban, HIP 68756
+    _pm_add(v, "-32.61", "11.42");        # Kochab, HIP 72607
+    _pm_add(v, "19.34", "-43.67");        # Pleiades, HIP 17702 (Alcyone)
+    _pm_add(v, "19.34", "-43.67");        # Alcyone, HIP 17702
+    _pm_add(v, "-134.11", "-34.70");      # Dubhe, HIP 54061
+    return v;
 }
 
 # Build the 20-star catalog (J2000.0, Hipparcos 1997) as a fresh vec of Star
@@ -447,10 +493,15 @@ fn astro_init() {
     PR_TH_3 = f64_parse("0.041833");
     PR_ARCSEC = f64_from(3600);
 
-    AV_K = f64_parse("1.7");
+    AV_0 = f64_parse("10.5");
+    AV_1 = f64_parse("11.5");
+    AV_2 = f64_parse("13.5");
+    AV_3 = f64_from(16);
+    AV_SIRIUS = f64_parse("9.75");
     SOL_DEC = f64_parse("23.44");
 
     astro_star_vec = build_star_catalog();
+    astro_pm_vec = build_star_proper_motions();
     astro_align_stars = build_align_stars();
     astro_starname_names = build_starname_names();
     astro_heltype_names = build_heltype_names();
@@ -644,11 +695,16 @@ fn _solar_omega(t) {
 #must_use
 fn solar_declination(jdn) {
     astro_init();
-    var t = f64_div(f64_sub(jdn, J2000_JDN), f64_from(36525));
     var lon = degrees_to_radians(solar_longitude(jdn));
-    var eps_deg = f64_add(obliquity_of_ecliptic(jdn), f64_mul(SL_EPSC, f64_cos(_solar_omega(t))));
-    var eps = degrees_to_radians(eps_deg);
+    var eps = degrees_to_radians(_solar_apparent_obliquity(jdn));
     return radians_to_degrees(ganita_f64_asin(f64_mul(f64_sin(eps), f64_sin(lon))));
+}
+
+# Apparent obliquity of the ecliptic in degrees at jdn: the mean obliquity plus
+# 0.00256 cos(Omega) (Meeus 25.8), for the Sun's apparent equatorial position.
+fn _solar_apparent_obliquity(jdn) {
+    var t = f64_div(f64_sub(jdn, J2000_JDN), f64_from(36525));
+    return f64_add(obliquity_of_ecliptic(jdn), f64_mul(SL_EPSC, f64_cos(_solar_omega(t))));
 }
 
 # ---------------------------------------------------------------------------
@@ -765,46 +821,115 @@ fn precess_coordinates(coord, from_jdn, to_jdn) {
 fn star_position_at(name, jdn) {
     var j2000 = star_j2000(name);
     if (j2000 == 0) { return 0; }
-    return precess_coordinates(j2000, J2000_JDN, jdn);
+    return precess_coordinates(_star_moved(name, j2000, jdn), J2000_JDN, jdn);
+}
+
+# Proper motion in right ascension of star `name`, mu_alpha* (the RA rate times cos dec), in
+# mas/yr (Hipparcos new reduction), or 0 for a code outside 0..19.
+#must_use
+fn star_pm_ra(name) {
+    if (star_code_valid(name) == 0) { return 0; }
+    return load64(vec_get(astro_pm_vec, name));
+}
+
+# Proper motion in declination of star `name`, mu_delta, in mas/yr (Hipparcos new
+# reduction), or 0 for a code outside 0..19.
+#must_use
+fn star_pm_dec(name) {
+    if (star_code_valid(name) == 0) { return 0; }
+    return load64(vec_get(astro_pm_vec, name) + 8);
+}
+
+# CelestialCoord c (star `name`'s J2000 position) carried by its proper motion to epoch jdn,
+# still on the J2000 equator and equinox. The motion is applied on the sphere: the unit
+# position vector plus the tangential velocity times the elapsed years, renormalised. That
+# stays right near the poles, where a linear change of RA would not.
+fn _star_moved(name, c, jdn) {
+    # At the catalog epoch nothing moves; returning c keeps J2000 results bit-for-bit.
+    if (f64_eq(jdn, J2000_JDN) == 1) { return c; }
+    var yrs = f64_div(f64_sub(jdn, J2000_JDN), JULIAN_YEAR_DAYS);
+    var mas = f64_div(F64_PI, f64_from(648000000));   # radians per milliarcsecond
+    var ua = f64_mul(f64_mul(star_pm_ra(name), mas), yrs);
+    var ud = f64_mul(f64_mul(star_pm_dec(name), mas), yrs);
+    var a = degrees_to_radians(f64_mul(load64(c + CC_RA), f64_from(15)));
+    var d = degrees_to_radians(load64(c + CC_DEC));
+    var ca = f64_cos(a);
+    var sa = f64_sin(a);
+    var cd = f64_cos(d);
+    var sd = f64_sin(d);
+    var x = f64_sub(f64_sub(f64_mul(cd, ca), f64_mul(ua, sa)), f64_mul(ud, f64_mul(sd, ca)));
+    var y = f64_sub(f64_add(f64_mul(cd, sa), f64_mul(ua, ca)), f64_mul(ud, f64_mul(sd, sa)));
+    var z = f64_add(sd, f64_mul(ud, cd));
+    var r = f64_sqrt(f64_add(f64_add(f64_mul(x, x), f64_mul(y, y)), f64_mul(z, z)));
+    var ra_deg = radians_to_degrees(ganita_f64_atan2(y, x));
+    if (f64_lt(ra_deg, f64_from(0)) == 1) { ra_deg = f64_add(ra_deg, f64_from(360)); }
+    var dec_deg = radians_to_degrees(ganita_f64_asin(f64_div(z, r)));
+    return celestial_new(f64_div(ra_deg, f64_from(15)), dec_deg);
 }
 
 # ---------------------------------------------------------------------------
 # Heliacal rising
-# A heliacal rising occurs when a star first becomes visible at dawn after its
-# period of invisibility near the Sun. The arcus visionis model (after Schaefer
-# 1987) decides when the Sun is far enough below the horizon for the star to
-# be visible: brighter stars need less solar depression.
+# A heliacal rising occurs when a star first becomes visible at dawn after its period of
+# invisibility near the Sun. The classical criterion (3.4.0, ADR-013): on the morning the star
+# reaches the true horizon (geometric altitude 0, no refraction) while the Sun is at least the
+# arcus visionis below it, the star is seen; the day before, it is not. The arcus visionis
+# depends on the star's brightness (Schoch 1924) and, for Sirius, comes from dated Egyptian
+# risings (Schaefer 2000; Gautschy, "The star Sirius in ancient Egypt and Babylonia").
+# Until 3.4.0 the test was the star's ecliptic-longitude elongation from the Sun, which
+# ignored the observer's latitude and Sirius's 40 degrees of ecliptic latitude and came out
+# three to four weeks early.
 # ---------------------------------------------------------------------------
 
-# Arcus visionis (minimum solar depression angle), degrees. Schoch/Purrington.
+# Arcus visionis, in degrees, for a star's first morning visibility, by visual magnitude:
+# Schoch's table (MNRAS 84:731-734, 1924; clear sky) interpolated linearly, 9.5 at magnitude
+# -1, 10.5 at 0, 11.5 at 1, 13.5 at 2 and 16 at 3, and extended past the ends with the end
+# slopes (1 and 2.5 degrees per magnitude).
 #must_use
 fn arcus_visionis(visual_magnitude) {
     astro_init();
-    return f64_add(f64_from(11), f64_mul(AV_K, visual_magnitude));
+    var m = visual_magnitude;
+    if (f64_lt(m, f64_from(0)) == 1) { return f64_add(AV_0, m); }
+    if (f64_lt(m, f64_from(1)) == 1) { return f64_add(AV_0, m); }
+    if (f64_lt(m, f64_from(2)) == 1) { return f64_add(AV_1, f64_mul(f64_from(2), f64_sub(m, f64_from(1)))); }
+    var slope = f64_div(f64_from(5), f64_from(2));
+    if (f64_lt(m, f64_from(3)) == 1) { return f64_add(AV_2, f64_mul(slope, f64_sub(m, f64_from(2)))); }
+    return f64_add(AV_3, f64_mul(slope, f64_sub(m, f64_from(3))));
 }
 
-# Find the next heliacal rising after jdn_start. Returns Result:
-#   Ok(HeliacalEvent) or Err(SkErr{SKE_COMPUTATION, msg}), also for a star code outside 0..19.
+# The arcus visionis heliacal_rising uses for catalog star `name`. For Sirius it is 9.75
+# degrees: the 10 degrees Schaefer (2000) and Gautschy derive from dated Egyptian risings,
+# measured with the star 2-3 degrees up, less 0.2-0.3 degrees of refraction for the classical
+# true-horizon definition. That reproduces the Canopus decree's rising at Memphis (19 July
+# 239 BCE) and comes within a day of Censorinus's (21 July 139 CE), Ptolemy's Phaseis for
+# 31 N (22 July) and Cairo today (3 August). Other stars take arcus_visionis(magnitude).
+fn _star_arcus_visionis(name) {
+    if (name == SN_SIRIUS) { return AV_SIRIUS; }
+    return arcus_visionis(load64(star(name) + ST_MAG));
+}
+
+# Find the next heliacal rising after jdn_start for an observer at observer_lat /
+# observer_lon (degrees, east positive). Returns Result: Ok(HeliacalEvent) or
+# Err(SkErr{SKE_COMPUTATION, msg}), also for a star code outside 0..19. The event's jdn is
+# jdn_start plus whole days; each day is judged at 04:48 local mean time on its local date.
 #must_use
-fn heliacal_rising(name, jdn_start, observer_lat, _observer_lon) {
+fn heliacal_rising(name, jdn_start, observer_lat, observer_lon) {
     astro_init();
     if (star_code_valid(name) == 0) { return _star_code_err(name); }
     var s = star(name);
     sk_debug("computing heliacal rising", strlen("computing heliacal rising"));
-    var min_depression = arcus_visionis(load64(s + ST_MAG));
+    var av = _star_arcus_visionis(name);
 
-    # The first morning of visibility: the first day the star is in the window west of
-    # the Sun after a day it was not. Two repairs to the Rust search (ADR-008):
-    #  - side: rising needs the star WEST of the Sun (star longitude < Sun's, so
-    #    star - sun normalized to (180, 360)); the Rust accepted < 180, the evening side,
-    #    near heliacal setting (Sirius from 30 N after J2000 came out on 6 June);
-    #  - transition: a start date already inside the window returned day 0, a rising
-    #    that had already happened; the previous day must be outside the window.
-    var prev = _heliacal_morning_visible(name, f64_sub(jdn_start, f64_from(1)), observer_lat, min_depression);
+    # The first morning of visibility after a morning without it. A start date already
+    # inside the window does not count (ADR-008): the previous day must be outside it.
+    # The star's place is refreshed every 30 days: precession and proper motion move it by
+    # under 5 arcseconds in that time, far below what decides a dawn sighting.
+    var sc = star_position_at(name, jdn_start);
+    var prev = _heliacal_morning_visible(sc, f64_sub(jdn_start, f64_from(1)), observer_lat, observer_lon, av);
     var day_offset = 0;
     while (day_offset < 400) {
         var jdn = f64_add(jdn_start, f64_from(day_offset));
-        var vis = _heliacal_morning_visible(name, jdn, observer_lat, min_depression);
+        if (day_offset % 30 == 29) { sc = star_position_at(name, jdn); }
+        var vis = _heliacal_morning_visible(sc, jdn, observer_lat, observer_lon, av);
         if (vis == 1 && prev == 0) {
             return Ok(heliacal_event_new(jdn, name, HET_RISING));
         }
@@ -820,26 +945,40 @@ fn heliacal_rising(name, jdn_start, observer_lat, _observer_lon) {
     return sk_fail(SKE_COMPUTATION, str_builder_build(sb));
 }
 
-# 1 when star `name` is in heliacal_rising's morning window on `jdn`: it rises at
-# observer_lat, its ecliptic elongation from the Sun is between min_depression and
-# min_depression + 20 degrees, and it lies west of the Sun (star - sun in (180, 360)).
-fn _heliacal_morning_visible(name, jdn, observer_lat, min_depression) {
-    var star_coord = star_position_at(name, jdn);
-    var max_dec = f64_neg(f64_sub(f64_from(90), f64_abs(observer_lat)));
-    var lat_ge0 = f64_ge(observer_lat, f64_from(0));
-    var dec_lt = f64_lt(load64(star_coord + CC_DEC), max_dec);
-    if (lat_ge0 == 1 && dec_lt == 1) { return 0; }   # never rises at this latitude
-    var sun_lon = solar_longitude(jdn);
-    var star_ecl = equatorial_to_ecliptic(star_coord, jdn);
-    var sep = f64_sub(load64(star_ecl + EC_LON), sun_lon);
-    if (f64_lt(sep, f64_from(0)) == 1) { sep = f64_add(sep, f64_from(360)); }
-    if (f64_gt(sep, f64_from(180)) == 1) { sep = f64_sub(f64_from(360), sep); }
-    if (f64_gt(sep, min_depression) == 0) { return 0; }
-    if (f64_lt(sep, f64_add(min_depression, f64_from(20))) == 0) { return 0; }
-    var star_minus_sun = f64_sub(load64(star_ecl + EC_LON), sun_lon);
-    var nm1 = f64_rem(star_minus_sun, f64_from(360));
-    var normalized = f64_rem(f64_add(nm1, f64_from(360)), f64_from(360));
-    if (f64_gt(normalized, f64_from(180)) == 1) { return 1; }
+# 1 when a star at CelestialCoord sc (its place of date) is seen at dawn on the local date of
+# `jdn`: at 04:48 local mean time, the moment the star stands on the true horizon has the Sun
+# east of the meridian (a morning, not an evening, rising) and at least `av` degrees below
+# the horizon. 0 when it is not, and when the star never rises or never sets at that latitude.
+fn _heliacal_morning_visible(sc, jdn, observer_lat, observer_lon, av) {
+    if (f64_ge(f64_abs(observer_lat), f64_from(90)) == 1) { return 0; }
+    # The UT instant of 04:48 local mean time on jdn's local civil date.
+    var east = f64_div(observer_lon, f64_from(360));
+    var day = f64_floor(f64_add(f64_add(jdn, east), F64_HALF));
+    var t = f64_sub(f64_add(f64_sub(day, F64_HALF), f64_div(f64_from(1), f64_from(5))), east);
+
+    var dec = degrees_to_radians(load64(sc + CC_DEC));
+    var phi = degrees_to_radians(observer_lat);
+    # Hour angle of rising for geometric altitude 0: cos H0 = -tan(phi) tan(dec).
+    var c = f64_neg(f64_div(f64_mul(f64_sin(phi), f64_sin(dec)), f64_mul(f64_cos(phi), f64_cos(dec))));
+    if (f64_lt(c, f64_from(0 - 1)) == 1 || f64_gt(c, f64_from(1)) == 1) { return 0; }
+    var h0 = radians_to_degrees(ganita_f64_acos(c));
+
+    # The Sun's apparent right ascension and declination at t.
+    var lam = degrees_to_radians(solar_longitude(t));
+    var eps = degrees_to_radians(_solar_apparent_obliquity(t));
+    var sun_ra = radians_to_degrees(ganita_f64_atan2(f64_mul(f64_cos(eps), f64_sin(lam)), f64_cos(lam)));
+    var sun_dec = ganita_f64_asin(f64_mul(f64_sin(eps), f64_sin(lam)));
+
+    # The Sun's hour angle when the star rises, in (-180, 180]; negative is east (morning).
+    var hs = f64_sub(f64_sub(f64_mul(load64(sc + CC_RA), f64_from(15)), h0), sun_ra);
+    var r1 = f64_rem(f64_add(hs, f64_from(180)), f64_from(360));
+    hs = f64_sub(f64_rem(f64_add(r1, f64_from(360)), f64_from(360)), f64_from(180));
+    if (f64_lt(hs, f64_from(0)) == 0) { return 0; }
+
+    var sin_alt = f64_add(f64_mul(f64_sin(phi), f64_sin(sun_dec)),
+        f64_mul(f64_mul(f64_cos(phi), f64_cos(sun_dec)), f64_cos(degrees_to_radians(hs))));
+    var alt = radians_to_degrees(ganita_f64_asin(sin_alt));
+    if (f64_le(alt, f64_neg(av)) == 1) { return 1; }
     return 0;
 }
 

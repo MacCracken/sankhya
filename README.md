@@ -95,7 +95,7 @@ Add `sankhya` to your `cyrius.cyml` `[deps]`, and ensure the bundle's folded std
 | `sakshi` | stdlib | Structured logging (replaces tracing) |
 | `math` + `ganita` | stdlib | f64 constants + extended math (pow / hypot / asin / acos / atan2 / sinh / cosh) for astro |
 
-In the Rust crate `varna`, `itihas`, and `avatara` were optional Cargo features (default off). Cyrius has no feature-flag system yet, so here they are **always-on** — full functional parity, nothing dropped. Re-introducing true optional / feature gating is a backlog item pending Cyrius support.
+In the Rust crate `varna`, `itihas`, and `avatara` were optional Cargo features (default off). Cyrius features cannot gate code yet (no feature → define link, no transitive features), so here they are **always-on** — full functional parity, nothing dropped. Optional deps are the [roadmap](docs/development/roadmap.md)'s 3.7.x line, pending that Cyrius support.
 
 ## Port History
 
@@ -106,7 +106,7 @@ Ported from the Rust sankhya 2.0.0 crate (9,857 lines, 17 files) to Cyrius at 3.
 - **Benchmarks** — 24 benches in `tests/sankhya.bcyr`: the 16 Rust criterion benches, plus `coptic`, `aztec`, the serial round trip, two searches and three varna renderers.
 - **Consumer bundle** — `dist/sankhya.cyr`, regenerated via `cyrius distlib`.
 - **Deps** — `bayan` (JSON, replaces serde / serde_json, full round-trip), `sakshi` (logging, replaces tracing), and `math` + `ganita` (f64 / extended math) are folded stdlib; `varna` 2.6.0, `itihas` 2.7.0, and `avatara` 2.17.0 are git-tagged sibling deps, always-on for full parity; `net` / `http` come in transitively to satisfy itihas's bundled hoosh HTTP client (unused by sankhya).
-- **Version** — `VERSION` holds `3.3.3`; `cyrius.cyml` derives it via `${file:VERSION}`.
+- **Version** — `VERSION` holds `3.4.0`; `cyrius.cyml` derives it via `${file:VERSION}`.
 
 ### Cyrius idioms
 

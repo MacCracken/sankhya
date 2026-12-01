@@ -7,6 +7,106 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.4.0] — 2026-12-01
+
+**Heliacal risings now agree with the dated record, star positions in the past and future
+include proper motion, and the Persian calendar refuses years it does not define** (ADR-013;
+the 3.4.x line). ⚠ **Output changes**, listed under Changed. Both output dumps are
+byte-identical to 3.3.3, because none of them run the changed paths. 35 suites: 2,332
+assertions (was 2,300), plus 40 in `tests/foundation.tcyr`, 0 failed.
+
+### Changed
+
+- ⚠ **`heliacal_rising` uses the classical arcus visionis test.** On the first morning that
+  counts, at the moment the star is on the true horizon, the Sun is east of the meridian and
+  at least the arcus visionis below the horizon; on the morning before, it was not.
+  - **The old test** used the star's ecliptic-longitude elongation from the Sun. That
+    ignored the observer's latitude and Sirius's −40° of ecliptic latitude, so Sirius came
+    out about a month early in antiquity and 19 days early today.
+  - **Each day is now judged** at 04:48 local mean time on its local date, so the observer
+    longitude, which the old search ignored, now counts.
+  - **Against the record**, the model is within a day of each dated rising:
+    - the Canopus decree's 19 July 239 BCE at Memphis: exact;
+    - Censorinus's 21 July 139 CE: 20 July;
+    - Ptolemy's 22 July at 31° N: 21 July;
+    - 3 August at Cairo today: 4 August.
+
+    The old test gave 19 June, 21 June, 21 June and 15 July.
+- ⚠ **`arcus_visionis(m)` is Schoch's 1924 table** (MNRAS 84): 9.5° at magnitude −1, 10.5°
+  at 0, 11.5° at 1, 13.5° at 2 and 16° at 3, interpolated. It was 11 + 1.7m.
+  - **Sirius uses 9.75°**, the classical equivalent of the 10° that Schaefer (2000) and
+    Gautschy derive from dated Egyptian risings.
+- ⚠ **`next_sopdet_rising` is `heliacal_rising` for Sirius** on the Memphis meridian. It was
+  1 January + 200 days + 1 day per degree from 30° N, with no precession, which made it two
+  weeks early by 2000 CE.
+- ⚠ **`star_position_at` applies proper motion**, so `star_rise_azimuth` and the heliacal
+  search do too.
+  - The motions are Hipparcos new-reduction values (van Leeuwen 2007, VizieR I/311) for the
+    20 catalog entries; the Pleiades take Alcyone's.
+  - The motion is applied on the sphere, then precessed. Sirius sits 0.82° further north in
+    239 BCE.
+  - At J2000.0 the catalog position comes back unchanged, bit for bit.
+- ⚠ **`persian_to_jdn` refuses a year outside −61..3177 AP** with `Err(InvalidDate)`, as
+  jalaali-js does: the break table defines the calendar only there.
+  - `jdn_to_persian`, `persian_is_leap` and `persian_year_days` have no error path, so they
+    still extrapolate. Their docs now say the result is not the calendar there.
+- **`egyptian.cyr` now calls `astro.cyr`,** so `astro.cyr` moved ahead of it in `lib.cyr` and
+  in `[lib].modules`.
+- **The roadmap is organized into release lines, not a numbered list.**
+  - **The lines:**
+    - **3.4.x, visibility and calendar range:** the heliacal model and Persian dates outside
+      −61..3177 AP. This line is ready.
+    - **3.5.x, leaner dependencies:** a thin bayan profile, a numerals-only varna profile, the
+      horizontal rod glyphs moving into varna, and no duplicate `xalloc`. It waits on itihas,
+      avatara and varna.
+    - **3.6.x, decode error positions:** it waits on bayan.
+    - **3.7.x, optional sibling deps:** it waits on cyrius.
+  - **Each line states** its goal, what it waits on and when it is done. The `audit` miscount
+    report and the demand-gated ideas sit under Unscheduled.
+  - **Earlier "roadmap #n" references** in this CHANGELOG, the ADRs and the test comments name
+    items that have since shipped. They stay as history.
+- **Docs:** ADR-006, ADR-012, `state.md`, README, CLAUDE.md, CONTRIBUTING and the overview now
+  point at release lines instead of item numbers. They also stop saying Cyrius has no feature
+  system: it has `[features]` (since 6.3.1), but a feature cannot yet gate code. 3.4.0 closes
+  the 3.4.x line, and the 3.5.x–3.7.x lines wait on upstream releases.
+
+### Added
+
+- **`star_pm_ra(name)` and `star_pm_dec(name)`**: a catalog star's proper motion, in mas/yr.
+- **`persian_year_in_range(year)`**: 1 for a year in −61..3177 AP, else 0.
+- **Tests pinning the changes to the record:**
+  - `astro`: the four dated risings, Schoch's table, and Sirius's proper motion.
+  - `egyptian`: Sopdet in 239 BCE, 139 CE and 2000.
+  - `persian`: both ends of the range, and the refusals just outside it.
+  - `usage_examples`: a new heliacal example in `docs/guides/usage.md`.
+- **ADR-013.**
+
+### Performance
+
+- **`astro/heliacal_rising_sirius` is 19 % faster than 3.3.3** (274 → 223 µs; −18.6 % and
+  −19.3 % in two interleaved 9-round A/B passes, DCE bench binaries, medians).
+  - The first cut of the classical model cost +52 %, because it recomputed the star's
+    place every day.
+  - The search now refreshes it every 30 days. Precession and proper motion move it under
+    5″ in that time.
+  - The four dated risings come out the same either way.
+- **No other row moved more than 3.5 % in either pass.**
+  - `astro/precession_1000` was +2–3 % in both passes, on code that did not change.
+- **The 3.4.0 rows in `bench-history.csv` were recorded at load 3.2,** so they read a little
+  high: `serial/mcd_json_roundtrip` is 670 µs there, against about 620 µs on a quiet host.
+  They carry `b15eddc`, because they were recorded before the 3.4.0 commit.
+
+### Verified
+
+- **Both output dumps (1,771 and 6,660 lines) are byte-identical to 3.3.3.**
+  - None of the dump paths runs the heliacal search or `persian_to_jdn`.
+  - The alignment dump computes at J2000.0, where proper motion is zero and the catalog
+    position comes back unchanged.
+- **All suites pass when built with `CYRIUS_DCE=1`** (2,372 assertions), and under
+  `cyrius test --bounds`.
+- **All the other gates pass:** the fuzz harness, `cyrius audit`, `./scripts/dep-policy.sh`,
+  and execution coverage at 95 % (700 of 736 functions).
+
 ## [3.3.3] — 2026-12-01
 
 **Four accuracy corrections, each checked against a source that does not reuse the old value**

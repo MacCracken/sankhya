@@ -227,8 +227,10 @@ fn _build_pers_breaks() {
 # Shared, lazily built raw 20-slot i64 array (read with load64, not a vec) of the jalaali-js
 # sub-cycle break years, -61 .. 3178, as jalaali-js has them. The Rust BREAKS const ended
 # at 2526, which broke leap years from 2521 AP and year continuity from 2624 AP (ADR-008).
-# The algorithm is valid for -61..3177 AP (jalaali-js rejects years outside it; sankhya
-# extrapolates past both ends, as the Rust did). Do not mutate.
+# The algorithm is valid for -61..3177 AP; jalaali-js rejects years outside it. From 3.4.0
+# persian_to_jdn does too (ADR-013). jdn_to_persian, persian_is_leap and persian_year_days have
+# no error path, so outside the range they extrapolate the 33-year rule, which is not the
+# calendar there: check persian_year_in_range first. Do not mutate.
 #must_use
 fn persian_breaks() {
     if (_pers_breaks_done == 0) {
@@ -315,7 +317,17 @@ fn jalaali_cal(jy, out_leap, out_leapj, out_march) {
 # sub-cycle, leap years are spaced at 4-year intervals with one 5-year gap.
 # ---------------------------------------------------------------------------
 
-# Whether a Persian year is a leap year (jalaali_cal(year).0 == 0).
+# 1 when Persian year `year` is in -61..3177 AP, the range the Jalaali break table covers
+# (jalaali-js rejects years outside it as "Invalid Jalaali year"), else 0. Outside it the
+# leap rule is the 33-year rule extrapolated, not the calendar (3.4.0, ADR-013).
+#must_use
+fn persian_year_in_range(year) {
+    if (year < 0 - 61 || year > 3177) { return 0; }
+    return 1;
+}
+
+# Whether a Persian year is a leap year (jalaali_cal(year).0 == 0). Outside -61..3177 AP this
+# extrapolates the 33-year rule (see persian_year_in_range).
 #must_use
 fn persian_is_leap(year) {
     var lp = 0;
@@ -328,7 +340,7 @@ fn persian_is_leap(year) {
     return 0;
 }
 
-# Days in a Persian year (365 common, 366 leap).
+# Days in a Persian year (365 common, 366 leap); extrapolated outside -61..3177 AP.
 #must_use
 fn persian_year_days(year) {
     if (persian_is_leap(year) == 1) {
@@ -376,7 +388,9 @@ fn month_day_from_doy(doy, is_leap) {
     return (11, d + 1);
 }
 
-# Convert a Julian Day Number to a Persian (Solar Hijri) date pointer.
+# Convert a Julian Day Number to a Persian (Solar Hijri) date pointer. Total: a JDN whose year
+# falls outside -61..3177 AP (before about 560 CE or after about 3799 CE) gets the 33-year rule
+# extrapolated, which is not the calendar there; persian_year_in_range(pd_year(d)) says which.
 #must_use
 fn jdn_to_persian(jdn) {
     if (SK_TRACE <= sk_log_level()) {
@@ -440,6 +454,16 @@ fn persian_to_jdn(date) {
     var month_idx = pd_month(date);
     var year = pd_year(date);
     var day = pd_day(date);
+
+    # The calendar is defined only where the break table is (3.4.0, ADR-013). jalaali-js
+    # rejects these years too; until 3.4.0 sankhya returned an extrapolated JDN.
+    if (persian_year_in_range(year) == 0) {
+        var sby = str_builder_new();
+        str_builder_add_cstr(sby, "Persian year ");
+        str_builder_add_int(sby, year);
+        str_builder_add_cstr(sby, " outside -61..3177 AP, the range the Jalaali break table covers");
+        return sk_fail(SKE_INVALID_DATE, str_builder_build(sby));
+    }
 
     # ADR-007: Rust's month enum and u8 day ruled these out. A month index outside 0..11
     # (an unknown JSON month name decodes to -1) or a day < 1 is an Err, not a table overrun.

@@ -202,6 +202,19 @@ fn ex_islamic() {
     return 0;
 }
 
+# Heliacal rising (3.4.0): Sirius at Memphis, Schoch's arcus visionis, Sopdet.
+fn ex_heliacal() {
+    # Sirius at Memphis in 239 BCE (Julian), searching from noon on 1 June
+    var h_t, h_v = heliacal_rising(SN_SIRIUS, f64_parse("1634280.0"), f64_parse("29.85"), f64_parse("31.25"));
+    var rising = he_jdn(result_unwrap(h_t, h_v));   # JD 1634328.0: 19 July, as the Canopus decree records
+    var av = arcus_visionis(f64_from(1));            # 11.5 degrees for a first-magnitude star (Schoch)
+    var s_t, s_v = next_sopdet_rising(f64_from(2451545), f64_from(30));   # Ok(JD 2451761.0): 4 August 2000
+    ok(f64_eq(rising, f64_parse("1634328.0")), "usage: Sirius 19 Jul 239 BCE");
+    ok(f64_eq(av, f64_parse("11.5")), "usage: arcus visionis m=1");
+    ok(f64_eq(result_unwrap(s_t, s_v), f64_parse("2451761.0")), "usage: Sopdet 4 Aug 2000");
+    return 0;
+}
+
 # Cross-calendar convert() and the epoch helpers.
 fn ex_convert() {
     # Gregorian 2012-12-21 -> all systems (months are 0-based enum codes: GM_DECEMBER)
@@ -273,6 +286,7 @@ fn main() {
     ex_vedic();
     ex_chinese();
     ex_islamic();
+    ex_heliacal();
     ex_convert();
     ex_json();
     ex_errors();

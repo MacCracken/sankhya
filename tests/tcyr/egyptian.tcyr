@@ -4,6 +4,7 @@ include "src/error.cyr"
 include "src/util.cyr"
 include "src/f64_util.cyr"
 include "src/logging.cyr"
+include "src/astro.cyr"
 include "src/egyptian.cyr"
 
 var TOL_1E15 = 0;
@@ -101,6 +102,19 @@ fn main() {
     var rising = result_unwrap(nr_t, nr_v);
     var rgt = f64_gt(rising, f64_from(2451545));
     ok(rgt, "next rising > input JDN");
+
+    # ---- the rising against the record (3.4.0, ADR-013): the classical model ----
+    # Canopus decree: 19 July 239 BCE at Memphis (JD 1634328, Julian).
+    var cd_t, cd_v = next_sopdet_rising(f64_parse("1634279.0"), f64_parse("29.85"));
+    ok(f64_eq(result_unwrap(cd_t, cd_v), f64_parse("1634328.0")), "Sopdet rises 19 Jul 239 BCE");
+    # 139 CE, Censorinus's 1 Thoth: 20 July (Julian, JD 1772028) as the module dates it, 21 July
+    # in Gautschy's reading (JD 1772029). The model gives 20 July.
+    var ce_t, ce_v = next_sopdet_rising(f64_parse("1771978.0"), f64_parse("29.85"));
+    var ce = result_unwrap(ce_t, ce_v);
+    var ce_ok = f64_ge(ce, f64_parse("1772028.0")) == 1 && f64_le(ce, f64_parse("1772029.0")) == 1;
+    ok(ce_ok, "Sopdet rises 20-21 Jul 139 CE (Censorinus)");
+    # 2000 CE at 30 N: 4 August (Gregorian, JD 2451761); the old day-200 rule said 19 July.
+    ok(f64_eq(rising, f64_parse("2451761.0")), "Sopdet rises 4 Aug 2000 at 30 N");
 
     # ---- next sopdet rising invalid latitude ----
     var ni_t, ni_v = next_sopdet_rising(f64_from(2451545), f64_from(80));

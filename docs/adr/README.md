@@ -5,7 +5,7 @@ Decisions about sankhya — what we chose, the context, and the consequences we 
 ## Conventions
 
 - **Filename**: `NNN-kebab-case-title.md`, zero-padded to three digits (the established
-  scheme here — `001`…`012`). Never renumber.
+  scheme here — `001`…`013`). Never renumber.
 - **One decision per ADR.** If a decision supersedes a prior one, add a new ADR and set the old one's status to `Superseded by NNN`.
 - **Status lifecycle**: `Proposed` → `Accepted` → (optionally) `Superseded` or `Deprecated`.
 - Use [`template.md`](template.md) as the starting point.
@@ -34,6 +34,7 @@ Decisions about sankhya — what we chose, the context, and the consequences we 
 | [010](010-context-decoding-through-upstream-codecs.md) | Decode `MultiCalendarDate`'s itihas and avatara context through those libraries' own codecs | Accepted (v3.3.0) |
 | [011](011-retire-rust-old.md) | Retire `rust-old/` (the Rust source stays at the `2.0.0` tag), and record where sankhya's behaviour differs from it | Accepted (v3.3.1), amended 3.3.2 |
 | [012](012-accuracy-corrections-3-3-3.md) | Accuracy corrections: Babylonian epoch, Younger Dryas anchor, full Meeus solar position, alternating rod glyphs | Accepted (v3.3.3) |
+| [013](013-heliacal-visibility-and-persian-range.md) | Classical heliacal visibility checked against dated Sirius risings, star proper motion, the Persian calendar's range | Accepted (v3.4.0) |
 
 ADRs 001–005 were written for the Rust crate (v1.x–2.0.0). They remain accurate about the
 *domain* decisions (algorithms, correlation constants, data models); where the Rust

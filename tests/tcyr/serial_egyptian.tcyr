@@ -9,6 +9,7 @@ include "src/util.cyr"
 include "src/f64_util.cyr"
 include "src/logging.cyr"
 include "src/serial_util.cyr"
+include "src/astro.cyr"
 include "src/egyptian.cyr"
 include "src/serial_egyptian.cyr"
 

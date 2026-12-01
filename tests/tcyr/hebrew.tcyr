@@ -1,5 +1,5 @@
 # hebrew.tcyr — integration test suite for the hebrew module.
-# Ports every non-serde #[cfg(test)] test from rust-old/src/hebrew.rs.
+# Ports every non-serde #[cfg(test)] test from Rust 2.0.0 src/hebrew.rs.
 # Run: cyrius build tests/tcyr/hebrew.tcyr build/_v_hebrew && ./build/_v_hebrew
 
 include "src/error.cyr"

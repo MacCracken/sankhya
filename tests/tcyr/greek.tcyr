@@ -1,5 +1,5 @@
 # greek.tcyr — integration suite for the greek module port.
-# Ports every non-serde Rust #[cfg(test)] test from rust-old/src/greek.rs.
+# Ports every non-serde #[cfg(test)] test from Rust 2.0.0 src/greek.rs.
 include "src/error.cyr"
 include "src/util.cyr"
 include "src/f64_util.cyr"

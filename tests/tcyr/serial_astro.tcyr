@@ -1,5 +1,5 @@
 # serial_astro.tcyr — serde round-trip parity for src/serial_astro.cyr.
-# Ports the three Rust #[cfg(test)] serde tests from rust-old/src/astro.rs
+# Ports the three #[cfg(test)] serde tests from Rust 2.0.0 src/astro.rs
 # (serde_roundtrip_celestial_coord / _star_name / _alignment_result) plus extra
 # coverage for every other serde type (Star, EclipticCoord, HorizontalCoord,
 # HeliacalEvent, HeliacalEventType, and the AlignmentTarget StarRising path), then the

@@ -1,5 +1,5 @@
 # serial_gregorian.tcyr — serde ROUND-TRIP parity for the gregorian module.
-# Ports the Rust `serde_roundtrip` test (rust-old/src/gregorian.rs) plus extra
+# Ports the `serde_roundtrip` test (Rust 2.0.0 src/gregorian.rs) plus extra
 # BCE + enum coverage. Asserts the emitted JSON matches serde_json's format
 # (correct field names, month as a variant-name string, negative year as -N),
 # then parses it back and compares field-by-field.

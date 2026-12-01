@@ -5,7 +5,7 @@
 # src/serial_util.cyr, the bayan value-tree API (folded stdlib), and the islamic
 # module's constructors/getters + hijri_month_name accessor.
 #
-# Serde types in rust-old/src/islamic.rs (all #[derive(Serialize, Deserialize)]):
+# Serde types in Rust 2.0.0 src/islamic.rs (all #[derive(Serialize, Deserialize)]):
 #   AlJabrForm         — unit enum → serde emits the variant-name string.
 #   AlJabrSolution     — struct { form: AlJabrForm, roots: Vec<f64>,
 #                                 coefficients: (f64, f64, f64) }.

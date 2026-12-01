@@ -9,6 +9,34 @@
 # in every calendar sankhya knows, and a unified any-to-any convert() API
 # pivoting through JDN.
 #
+# Historical context (Rust 2.0.0 module docs, attributed where contested):
+#   The module pairs each of the six civilizations sankhya covers with a
+#   tradition of Seven Sages who survived a catastrophic flood and restarted
+#   civilization: the Vedic Saptarishi, Babylonian Apkallu, Egyptian Shemsu
+#   Hor, Mayan Popol Vuh creators, Greek Deucalion tradition and Chinese
+#   Fuxi/Nuwa. Following Hancock (1995), it places their convergence at the
+#   Younger Dryas boundary (c. 10,800 BCE), which falls in the Age of Leo of
+#   its precessional model. The same literature reads the ~25,920-year "Great
+#   Year" of precession into Babylonian 72 years per degree, Egyptian 36 decans
+#   x 720 years and the Vedic half-Deva-Yuga. The module uses that canonical
+#   value rather than the modern astronomical one (~25,772 years), since its
+#   purpose is to model what the ancients are taken to have encoded.
+#
+# Sources:
+#   - Precession: Hipparchus (c. 130 BCE), transmitted via Ptolemy, Almagest
+#     VII.2, where the rate is 1° per century; the canonical 1°/72-year rate
+#     used here does not come from that source. Modern value: ~1°/71.6 years
+#   - Younger Dryas Impact Hypothesis: Firestone et al., "Evidence for an
+#     extraterrestrial impact 12,900 years ago", PNAS 104(41), 2007
+#   - Seven Sages traditions: Hancock, Fingerprints of the Gods (1995); the
+#     primary sources per tradition are in the seven_sages() data
+#   - J2000.0 reference epoch (1 January 2000, 12:00 TT): IAU 1976 System of
+#     Astronomical Constants
+#   - Radiocarbon BP reference (1950 CE): Stuiver & Polach, Radiocarbon 19(3),
+#     1977
+#   - Calendar conversion algorithms: Dershowitz & Reingold, Calendrical
+#     Calculations (4th ed., 2018)
+#
 # SELF-CONTAINED: no include lines (the distlib bundler strips them; stdlib +
 # the foundation and calendar modules resolve at bundle-compile time). The
 # itihas (eras/civilizations/events) and avatara (Saptarishi profiles) sibling
@@ -34,16 +62,27 @@
 # epoch_init() once after alloc_init().
 
 # GREAT_YEAR_YEARS = 25_920.0 — canonical ancient precession period (Julian yr).
+# The Earth's axis traces a cone through the celestial sphere; modern astronomy
+# gives ~25,772 years per turn. 25,920 is used for its clean factorization
+# (72 x 360 = 2,160 x 12) and because the module models the ancient encoding
+# claimed for it (Babylonian 72 years per degree, Hindu twelve ages of 2,160
+# years, Egyptian 36 decans x 720 years), not modern observation.
 var GREAT_YEAR_YEARS = 0;
 # GREAT_YEAR_DAYS = 25_920.0 * 365.25 (= 9_467_280.0, exact in f64).
 var GREAT_YEAR_DAYS = 0;
 # PRECESSION_RATE_DEG_PER_YEAR = 1.0 / 72.0.
+# 360° / 25,920 years = 1/72 degree per year.
 var PRECESSION_RATE_DEG_PER_YEAR = 0;
 # PRECESSIONAL_AGE_YEARS = 2_160.0 (one twelfth of the Great Year).
 var PRECESSIONAL_AGE_YEARS = 0;
 # PRECESSIONAL_AGE_DAYS = 2_160.0 * 365.25 (= 788_940.0, exact in f64).
 var PRECESSIONAL_AGE_DAYS = 0;
 # YOUNGER_DRYAS_JDN = 2_451_545.0 - 12_800.0 * 365.25 (= -2_223_655.0, ~10,800 BCE).
+# J2000.0 minus 12,800 Julian years. The Younger Dryas onset marks an abrupt
+# climate reversal at the end of the last Ice Age; the Younger Dryas Impact
+# Hypothesis (Firestone et al. 2007) proposes a cometary airburst as the
+# trigger. In this model the date opens the Age of Leo, which the module takes
+# as the epoch of the Seven Sages.
 var YOUNGER_DRYAS_JDN = 0;
 # YOUNGER_DRYAS_BP = 12_800.0 — the boundary in years Before Present.
 var YOUNGER_DRYAS_BP = 0;
@@ -94,8 +133,14 @@ fn epoch_synodic_month_days() {
 # The twelve precessional ages (Leo anchored at the Younger Dryas). The
 # discriminant IS the index into the ordered AGE_ORDER table (Leo=0 .. Virgo=11),
 # so no separate order array is needed: AGE_ORDER[i] == i.
+# The ages are named for the zodiacal constellations through which the vernal
+# equinox precesses in reverse order, proceeding westward along the ecliptic.
 enum PrecessionalAge {
+    # Model spans: Leo ~10,800-8,640 BCE (the Younger Dryas epoch); Cancer
+    # ~8,640-6,480 BCE; Gemini ~6,480-4,320 BCE; Taurus ~4,320-2,160 BCE;
+    # Aries ~2,160 BCE-0 CE; Pisces ~0-2,160 CE
     PA_LEO; PA_CANCER; PA_GEMINI; PA_TAURUS; PA_ARIES; PA_PISCES;
+    # Aquarius ~2,160-4,320 CE; then Capricorn, Sagittarius, Scorpio, Libra, Virgo
     PA_AQUARIUS; PA_CAPRICORN; PA_SAGITTARIUS; PA_SCORPIO; PA_LIBRA; PA_VIRGO;
 }
 
@@ -136,6 +181,8 @@ fn precessionalage_name(i) { return sk_name_at(precessionalage_names(), i); }
 # Civilizations covered by the Seven Sages tradition. (ECIV_ prefix avoids the
 # itihas bundle's CIV_* offset-enum members.)
 enum Civilization {
+    # Vedic / Indian, Babylonian / Mesopotamian, Egyptian, Mayan / Mesoamerican,
+    # Greek, Chinese
     ECIV_VEDIC; ECIV_BABYLONIAN; ECIV_EGYPTIAN; ECIV_MAYAN; ECIV_GREEK; ECIV_CHINESE;
 }
 
@@ -168,7 +215,11 @@ fn civilization_name(i) { return sk_name_at(civilization_names(), i); }
 
 # Named astronomical cycles that can be queried and compared.
 enum CycleName {
+    # Precession (~25,920 years), Egyptian Sothic cycle (1,461 civil years),
+    # Babylonian Saros (~18.03 years), Mayan Venus synodic period (~583.92 days)
     CN_PRECESSION; CN_SOTHIC; CN_SAROS; CN_VENUS_SYNODIC;
+    # Mayan Calendar Round (18,980 days), Greek Metonic cycle (19 years = 235
+    # synodic months), one precessional age (2,160 years)
     CN_CALENDAR_ROUND; CN_METONIC; CN_PRECESSIONAL_AGE;
 }
 
@@ -202,13 +253,13 @@ fn cyclename_name(i) { return sk_name_at(cyclename_names(), i); }
 
 # Tag values for the CalendarDate tagged union (input to convert()).
 enum CalDateTag {
-    CDT_JDN = 0;
-    CDT_GREGORIAN = 1;
-    CDT_COPTIC = 2;
-    CDT_PERSIAN = 3;
-    CDT_HEBREW = 4;
-    CDT_HIJRI = 5;
-    CDT_MAYAN_LC = 6;
+    CDT_JDN = 0;        # Julian Day Number (direct)
+    CDT_GREGORIAN = 1;  # proleptic Gregorian
+    CDT_COPTIC = 2;     # Coptic (Alexandrian)
+    CDT_PERSIAN = 3;    # Persian (Solar Hijri / Jalaali)
+    CDT_HEBREW = 4;     # Hebrew (Jewish)
+    CDT_HIJRI = 5;      # Islamic (Hijri) tabular
+    CDT_MAYAN_LC = 6;   # Mayan Long Count
 }
 
 # ---------------------------------------------------------------------------
@@ -216,6 +267,9 @@ enum CalDateTag {
 # ---------------------------------------------------------------------------
 # { civilization, group_name: Str, sage_names: vec<Str>, source_texts: vec<Str>,
 #   associated_stars: Str, catastrophe_narrative: Str } — 48 bytes.
+# Each tradition remembers primordial sages who survived a catastrophic flood
+# and restarted civilization; the record captures the structure the traditions
+# share.
 enum SgtOff {
     SGT_CIV = 0; SGT_GROUP = 8; SGT_NAMES = 16; SGT_TEXTS = 24;
     SGT_STARS = 32; SGT_NARR = 40; SGT_SIZE = 48;
@@ -258,6 +312,8 @@ fn sgt_narr(p) { return load64(p + SGT_NARR); }
 # Static data: Seven Sages traditions (one builder per civilization; each
 # returns a fresh SagesTradition record with fresh string/vec data, matching
 # the Rust seven_sages() which rebuilds a Vec on every call).
+# Each entry documents a civilization's memory of antediluvian sages who
+# preserved knowledge through the catastrophe and restarted civilization.
 # ---------------------------------------------------------------------------
 
 fn _st_vedic() {
@@ -402,6 +458,8 @@ fn all_sages_traditions() {
 
 # ---------------------------------------------------------------------------
 # Time conversion utilities
+# BP counts back from Present = 1950 CE, the radiocarbon convention. Julian
+# years are astronomical: year -3113 = 3114 BCE.
 # ---------------------------------------------------------------------------
 
 # BP (Present = 1950 CE) -> JDN.
@@ -432,6 +490,9 @@ fn jdn_to_julian_year(jdn) {
 
 # ---------------------------------------------------------------------------
 # Precession calculations
+# The vernal point drifts westward at the canonical 1 degree per 72 years. At
+# the Younger Dryas boundary it is at the start of Leo: 150° ecliptic longitude
+# in the equal-sign scheme where Aries = 0°.
 # ---------------------------------------------------------------------------
 
 # Ecliptic longitude (0..360) of the vernal-equinox point for a JDN.
@@ -512,8 +573,8 @@ fn age_start_jdn(age) {
 
 # Period in days for a named astronomical cycle. Pulls constants from the
 # egyptian/babylonian/mayan modules (SOTHIC_CYCLE_DAYS and CALENDAR_ROUND_DAYS
-# are integers cast to f64; SAROS_DAYS is babylonian's f64 global — requires
-# babylonian_init(); venus_synodic_period() is mayan's f64 accessor).
+# are integers cast to f64; SAROS_DAYS is babylonian's f64 global, so it calls
+# babylonian_init() first; venus_synodic_period() is mayan's f64 accessor).
 #must_use
 fn cycle_period(cycle) {
     epoch_init();
@@ -578,6 +639,8 @@ fn cycles_elapsed(jdn, reference_jdn, cycles) {
 
 # CycleAlignment record: { jdn: f64, cycles: vec<CycleName>,
 #                          max_residual_days: f64 } — 24 bytes.
+# A cycle alignment: several cycles reaching integer multiples at the same
+# time, within a tolerance.
 enum CalgnOff { CALG_JDN = 0; CALG_CYCLES = 8; CALG_MAXRES = 16; CALG_SIZE = 24; }
 
 # Construct a CycleAlignment record (fresh 24-byte alloc) storing: jdn (f64), cycles (vec of
@@ -700,6 +763,8 @@ fn sap_profile(p) { return load64(p + SAP_PROFILE); }
 
 # ---------------------------------------------------------------------------
 # MultiCalendarDate record — the "Rosetta Stone" output (18 fields, 144 bytes).
+# Every field derives from a single JDN anchor: one date, every system
+# sankhya knows.
 # Option<T> fields (mayan_long_count / tzolkin / haab) use 0 for None.
 # eras/civilizations/events are vecs of itihas record ptrs; saptarishi_profiles
 # is a vec of SapOff pair records (always-on, full parity).
@@ -839,8 +904,9 @@ fn correlate(jdn) {
     # Approximate Julian year.
     var year = jdn_to_julian_year(jdn);
 
-    # Historical context from itihas (always-on). approx_year = year.round() as i32.
-    var approx_year = f64_to(f64_round(year));
+    # Historical context from itihas (always-on). approx_year = year.round() as i32, so
+    # halves round away from zero (f64_round would take 2024.5 to 2024, not 2025).
+    var approx_year = f64_to(f64_round_half_away(year));
     var eras = eras_containing(approx_year);
     var civs = civs_active_at(approx_year);
     var events = events_at_year(approx_year);

@@ -1,7 +1,7 @@
 # serial_babylonian.cyr — JSON (de)serialization for the babylonian module,
 # matching Rust serde_json EXACTLY for full round-trip parity.
 #
-# Serde types (from rust-old/src/babylonian.rs, all #[derive(Serialize, Deserialize)]):
+# Serde types (from Rust 2.0.0 src/babylonian.rs, all #[derive(Serialize, Deserialize)]):
 #   BabylonianNumeral — struct { tens: u8, units: u8 }.
 #   BabylonianMonth   — unit enum (12 variants) → serde emits the variant-name string.
 #   BabylonianDate    — struct { year: i64, month: BabylonianMonth, day: u8 }.

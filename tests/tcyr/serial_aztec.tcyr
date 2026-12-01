@@ -1,4 +1,4 @@
-# serial_aztec.tcyr — ports rust-old/src/aztec.rs serde round-trip tests
+# serial_aztec.tcyr — ports Rust 2.0.0 src/aztec.rs serde round-trip tests
 # (serde_roundtrip_tonalpohualli / serde_roundtrip_xiuhpohualli) plus enum
 # variant-name-string parity checks. JSON emit must match serde_json exactly. Then the
 # 3.2.0 decode errors: each <type>_from_json returns Err(SKE_DESERIALIZE) with serde's

@@ -14,8 +14,9 @@ guards (ADR-007) and accuracy corrections to the Rust oracle (ADR-008), and 3.2.
 every `<type>_from_json` return a Result with serde's checks and messages (ADR-009). From 3.3.0 a
 `MultiCalendarDate` round-trips its itihas and avatara context in full, through those libraries'
 own decoders (ADR-010). The original Rust
-crate (v2.0.0, 9,857 lines across 17 files) is preserved at `rust-old/` as the frozen
-parity oracle; ADR-007 and ADR-008 list where sankhya now differs from it.
+crate (v2.0.0, 9,857 lines across 17 files) is the parity oracle. Its source is in git at the
+`2.0.0` tag (`git show 2.0.0:src/<module>.rs`); the `rust-old/` copy in the tree was retired
+after 3.3.0. ADR-007 to ADR-011 list where sankhya differs from it.
 
 ## Toolchain
 
@@ -24,24 +25,26 @@ parity oracle; ADR-007 and ADR-008 list where sankhya now differs from it.
 
 ## Source
 
-- **Cyrius**: 12,701 lines across 37 `src/*.cyr` files; every fn in `src/` and `tests/`
-  carries a doc comment (`cyrdoc --check`: 994 documented, 0 undocumented, at 3.3.0).
+- **Cyrius**: 13,246 lines across 37 `src/*.cyr` files; every fn in `src/` and `tests/`
+  carries a doc comment (`cyrdoc --check`: 1000 documented, 0 undocumented).
   - Foundation — `error`, `util`, `f64_util`, `logging`
   - 15 domain modules — mayan, babylonian, egyptian, vedic, chinese, greek, roman,
     islamic, gregorian, coptic, persian, hebrew, aztec, astro, epoch
   - Serialization — `serial_util.cyr` + one `serial_<module>.cyr` per module
   - `lib.cyr` (aggregator, drives `distlib`), `main.cyr` (smoke test)
 - **Consumer bundle**: `dist/sankhya.cyr`
-- **Rust reference**: `rust-old/` (frozen — do not edit)
+- **Rust reference**: git tag `2.0.0` (the crate at the repo root; not built, not maintained)
 
 ## Tests
 
-`cyrius test tests/tcyr` → **35 suites, 0 failed** (2,179 assertions, plus 22 in
+`cyrius test tests/tcyr` → **35 suites, 0 failed** (2,225 assertions, plus 31 in
 `tests/foundation.tcyr`). Besides the per-module, serial round-trip, integration and
 adversarial suites ported from Rust, three were added at 3.1.3: `serial_malformed`
 (every decoder on hostile JSON), `lazy_init` (no init calls, logging off) and
 `usage_examples` (every sample in `docs/guides/usage.md`, compiled). From 3.2.0 every
-`serial_<module>` suite also checks the decoders' serde-parity errors.
+`serial_<module>` suite also checks the decoders' serde-parity errors. Every Rust `#[test]`
+(418) has a Cyrius counterpart (ADR-011). CI also runs `tests/foundation.tcyr` and
+`tests/sankhya.tcyr`, which sit outside `tests/tcyr/`.
 
 **Fuzz**: `tests/sankhya.fcyr` runs 20,000 xorshift-driven rounds (malformed JSON, raw f64
 JDNs with round-trip checks, Roman and Katapayadi strings) and exits 1 on a violation; CI
@@ -56,7 +59,7 @@ and two undefined-function warnings in the `serial_chinese` suite (it links no g
 module and never reaches them). Every `src/*.cyr` passes `cyrius fmt --check` and lints
 with 0 warnings; CI gates both, line length included. `cyrius audit` exits 0 from 3.1.3
 (fmt, lint and docs all pass). Its docs count had been inflated by a cyrius bug: it walks
-`tests/tcyr/` three times (see the roadmap).
+`tests/tcyr/` three times (roadmap #7).
 
 ## Dependencies
 

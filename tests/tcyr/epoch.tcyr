@@ -1,4 +1,4 @@
-# epoch.tcyr — port of rust-old/src/epoch.rs #[cfg(test)] mod tests.
+# epoch.tcyr — port of Rust 2.0.0 src/epoch.rs #[cfg(test)] mod tests.
 #
 # stdlib + the itihas/avatara/varna dist bundles are auto-resolved by the build
 # tool via cyrius.cyml [deps]. lib.cyr pulls in the foundation + all 14 calendar
@@ -287,6 +287,19 @@ fn test_context() {
     return 0;
 }
 
+# correlate's context year is Rust's year.round(): halves round away from zero. JDN 785822.375
+# is Julian year -2560.5 exactly, so the context is year -2561 (no event). The stdlib f64_round
+# rounds halves to even and took -2560, which has an itihas event.
+fn test_context_half_year() {
+    var j = f64_parse("785822.375");
+    ok(f64_eq(jdn_to_julian_year(j), f64_parse("-2560.5")), "JDN 785822.375 is year -2560.5");
+    ok(vec_len(events_at_year(0 - 2560)) != vec_len(events_at_year(0 - 2561)), "years -2560 and -2561 differ");
+    var t, m = correlate(j);
+    ok(is_ok(t), "correlate(-2560.5) ok");
+    check(vec_len(mcd_events(m)), vec_len(events_at_year(0 - 2561)), "year -2560.5 rounds to -2561");
+    return 0;
+}
+
 # Run every epoch test case and print the assert_summary; returns its exit code.
 fn main() {
     alloc_init();
@@ -310,6 +323,7 @@ fn main() {
     test_correlate();
     test_convert();
     test_context();
+    test_context_half_year();
 
     # logging init doesn't crash
     sankhya_log_init();

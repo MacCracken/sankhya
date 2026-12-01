@@ -7,6 +7,26 @@
 # Gregorian JDN math to the ported gregorian module. Sources: Dershowitz &
 # Reingold, Calendrical Calculations (4th ed., 2018) ch.15; Birashk; jalaali-js.
 #
+# Historical context (Rust 2.0.0 module docs):
+#   The Solar Hijri calendar (also called the Iranian or Jalaali calendar) is a
+#   solar calendar used officially in Iran and Afghanistan. It was reformed by
+#   Omar Khayyam and other astronomers in 1079 CE under the Seljuk Sultan
+#   Malik-Shah I. Birashk's arithmetic version uses a 2820-year grand cycle with
+#   precisely distributed leap years, an average year of 365.24219858... days,
+#   more accurate than the Gregorian calendar (this module uses the jalaali-js
+#   breaks instead, as noted above). The epoch is the vernal equinox of 622 CE,
+#   the year of the Hijra, making it a solar counterpart to the lunar Islamic
+#   Hijri calendar. Year 1 AP (Anno Persico) = 622 CE; each year begins at the
+#   vernal equinox (Nowruz).
+#
+# Sources:
+#   - Dershowitz & Reingold, Calendrical Calculations (4th ed., Cambridge
+#     University Press, 2018), ch. 15
+#   - Ahmad Birashk, A Comparative Calendar of the Iranian, Muslim Lunar, and
+#     Christian Eras for Three Thousand Years (Mazda Publishers, 1993)
+#   - jalaali-js (github.com/jalaali/jalaali-js), the de facto standard
+#     implementation: the breaks-array leap rule ported here
+#
 # MODULO NOTE: the breaks-array leap rule uses TRUNCATED modulo/division
 # INTENTIONALLY (Rust/JS `%` and `/`). Cyrius `%` and `/` are likewise truncated
 # toward zero, so bare `%`/`/` match Rust exactly. Do NOT substitute
@@ -77,18 +97,18 @@ fn persian_month_days(idx) {
 # ---------------------------------------------------------------------------
 
 enum PersianMonth {
-    PM_FARVARDIN;
-    PM_ORDIBEHESHT;
-    PM_KHORDAD;
-    PM_TIR;
-    PM_MORDAD;
-    PM_SHAHRIVAR;
-    PM_MEHR;
-    PM_ABAN;
-    PM_AZAR;
-    PM_DEY;
-    PM_BAHMAN;
-    PM_ESFAND;
+    PM_FARVARDIN;    # month 1, 31 days; begins at the spring equinox
+    PM_ORDIBEHESHT;  # month 2, 31 days
+    PM_KHORDAD;      # month 3, 31 days
+    PM_TIR;          # month 4, 31 days
+    PM_MORDAD;       # month 5, 31 days
+    PM_SHAHRIVAR;    # month 6, 31 days
+    PM_MEHR;         # month 7, 30 days
+    PM_ABAN;         # month 8, 30 days
+    PM_AZAR;         # month 9, 30 days
+    PM_DEY;          # month 10, 30 days
+    PM_BAHMAN;       # month 11, 30 days
+    PM_ESFAND;       # month 12, 29 or 30 days
 }
 
 # Month name table (serde identifier == Display string; no spaces). Built lazily.
@@ -291,6 +311,8 @@ fn jalaali_cal(jy, out_leap, out_leapj, out_march) {
 
 # ---------------------------------------------------------------------------
 # Leap year (Jalaali algorithm)
+# The break years divide time into irregular sub-cycles; within each
+# sub-cycle, leap years are spaced at 4-year intervals with one 5-year gap.
 # ---------------------------------------------------------------------------
 
 # Whether a Persian year is a leap year (jalaali_cal(year).0 == 0).

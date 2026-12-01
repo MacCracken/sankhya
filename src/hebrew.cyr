@@ -1,6 +1,6 @@
 # hebrew.cyr — Hebrew (Jewish) lunisolar calendar.
 #
-# Ported from rust-old/src/hebrew.rs. Implements the arithmetic Hebrew calendar
+# Ported from Rust 2.0.0 src/hebrew.rs. Implements the arithmetic Hebrew calendar
 # with Julian Day Number conversions, following Dershowitz & Reingold,
 # *Calendrical Calculations* (4th ed., 2018), ch. 8:
 #   - 19-year Metonic leap rule (years 3,6,8,11,14,17,19 leap)
@@ -8,6 +8,23 @@
 #   - four dehiyyot (postponement rules) for Rosh Hashana
 #   - six year types (353/354/355 common, 383/384/385 leap)
 #   - JDN <-> HebrewDate round-trip
+#
+# Historical context (Rust 2.0.0 module docs):
+#   The Hebrew calendar is a lunisolar calendar used for Jewish religious
+#   observances and as the official calendar of Israel. It was standardized by
+#   Hillel II in approximately 359 CE, replacing the earlier system of
+#   observational new moons and intercalation by the Sanhedrin. It uses the
+#   19-year Metonic cycle (discovered independently by Meton of Athens and
+#   Babylonian astronomers) to synchronize lunar months with solar years: 12
+#   common years of 12 months and 7 leap years of 13 months per cycle. The
+#   molad (new moon) is computed arithmetically, and four dehiyyot
+#   (postponement rules) adjust Rosh Hashana to avoid religious conflicts. Year
+#   1 AM (Anno Mundi) corresponds to 3761 BCE in the proleptic Julian calendar.
+#
+# Sources:
+#   - Dershowitz & Reingold, Calendrical Calculations (4th ed., Cambridge
+#     University Press, 2018), ch. 8 (§8.1 dehiyyot, §8.2 year lengths)
+#   - Maimonides, Mishneh Torah, Hilchot Kiddush HaChodesh: the molad constants
 #
 # SELF-CONTAINED: no include lines (distlib bundler strips them; stdlib + the
 # foundation modules error/util/f64_util/logging are resolved at bundle time).
@@ -31,9 +48,9 @@
 #   with 347997, day mod 7 is the real weekday of that JDN (ADR-008);
 # MONTHS_PER_CYCLE = 235 (12*19 + 7 leap months per 19-year cycle).
 enum HebConst {
-    HEB_PARTS_PER_HOUR = 1080;
+    HEB_PARTS_PER_HOUR = 1080;  # parts (chalakim) per hour
     HEB_PARTS_PER_DAY = 25920;
-    HEB_MONTH_PARTS = 765433;
+    HEB_MONTH_PARTS = 765433;  # 29 days, 12 hours, 793 parts (29.530594 days)
     HEB_JDN_OFFSET = 347997;
     HEB_MONTHS_PER_CYCLE = 235;
     HEB_JDN_LIMIT = 100000000000000;
@@ -57,20 +74,20 @@ fn hebrew_init() {
 # years). Discriminants match the Rust enum order (Tishrei = 0 ... Elul = 13).
 # ---------------------------------------------------------------------------
 enum HebrewMonth {
-    HM_TISHREI;
-    HM_CHESHVAN;
-    HM_KISLEV;
-    HM_TEVET;
-    HM_SHEVAT;
-    HM_ADAR;
-    HM_ADAR_I;
-    HM_ADAR_II;
-    HM_NISAN;
-    HM_IYAR;
-    HM_SIVAN;
-    HM_TAMMUZ;
-    HM_AV;
-    HM_ELUL;
+    HM_TISHREI;   # month 1, 30 days; Rosh Hashana
+    HM_CHESHVAN;  # month 2, 29 or 30 days
+    HM_KISLEV;    # month 3, 29 or 30 days
+    HM_TEVET;     # month 4, 29 days
+    HM_SHEVAT;    # month 5, 30 days
+    HM_ADAR;      # month 6 in common years, 29 days
+    HM_ADAR_I;    # month 6 in leap years, 30 days
+    HM_ADAR_II;   # month 7 in leap years, 29 days
+    HM_NISAN;     # month 7/8, 30 days
+    HM_IYAR;      # month 8/9, 29 days
+    HM_SIVAN;     # month 9/10, 30 days
+    HM_TAMMUZ;    # month 10/11, 29 days
+    HM_AV;        # month 11/12, 30 days
+    HM_ELUL;      # month 12/13, 29 days
 }
 
 # --- Serde identifier names (no spaces: "AdarI"/"AdarII") ---
@@ -145,6 +162,7 @@ fn hebrewmonth_to_str(m) { return hebrewmonth_display(m); }
 # ---------------------------------------------------------------------------
 # HebrewDate struct: { year: i64 (Anno Mundi), month: HebrewMonth, day: i64 }
 # Offsets: year(0) month(8) day(16) = 24 bytes.
+# The year begins on 1 Tishrei (Rosh Hashana).
 # ---------------------------------------------------------------------------
 enum HebDateOff { HD_YEAR = 0; HD_MONTH = 8; HD_DAY = 16; HD_SIZE = 24; }
 
@@ -249,6 +267,15 @@ fn leap_months() {
 
 # ---------------------------------------------------------------------------
 # Leap year and year properties
+# The four dehiyyot (D&R ch. 8, §8.1):
+#   1. Lo ADU Rosh: Rosh Hashana cannot fall on Sunday, Wednesday or Friday.
+#   2. Molad Zaken: if the molad is at or after noon (18h), postpone one day.
+#   3. GaTRaD: in a common year, if the molad falls on Tuesday at or after
+#      9h 204p, postpone to Thursday.
+#   4. BeTUTeKPaT: after a leap year, if the molad falls on Monday at or after
+#      15h 589p, postpone to Tuesday.
+# Year lengths (deficient / regular / complete x common / leap, D&R §8.2) are
+# the difference between consecutive Rosh Hashana dates.
 # ---------------------------------------------------------------------------
 # Whether a Hebrew year is a leap year (13 months). Arithmetic Metonic rule:
 # ((7*year)+1).rem_euclid(19) < 7.

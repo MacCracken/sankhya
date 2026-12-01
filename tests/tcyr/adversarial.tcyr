@@ -1,6 +1,6 @@
 # adversarial.tcyr — hostile-input / never-panic suite for sankhya.
 #
-# Faithful port of rust-old/tests/adversarial.rs (~87 #[test]s). Every public
+# Faithful port of Rust 2.0.0 tests/adversarial.rs (~87 #[test]s). Every public
 # function that accepts user input is fuzzed with NaN, ±Inf, ±0, f64::MIN/MAX,
 # f64::EPSILON, overflow-prone integers, and empty/degenerate inputs.
 #
@@ -479,11 +479,12 @@ fn test_epoch() {
     var fr = ap_fraction(pa0);
     ok(f64_ge(fr, f64_from(0)), "pa(0) fraction >= 0");
     ok(f64_le(fr, f64_from(1)), "pa(0) fraction <= 1");
-    # jdn = f64::MAX/2 — vernal-point longitude must stay finite (floor-fmod does
-    # not renormalize astronomically-huge angles into [0,360), so per the
-    # adversarial finiteness contract we assert finite rather than the range).
+    # jdn = f64::MAX/2: the vernal-point longitude stays in [0, 360), as the Rust asserts.
+    # The exact f64_rem (Rust's `%`, 3.1.3) renormalizes even this angle.
     var pam = precessional_age(f64_div(F64_MAXV, f64_from(2)));
     ok(fin(ap_lon(pam)), "pa(MAX/2) longitude finite");
+    ok(f64_ge(ap_lon(pam), f64_from(0)), "pa(MAX/2) longitude >= 0");
+    ok(f64_lt(ap_lon(pam), f64_from(360)), "pa(MAX/2) longitude < 360");
 
     # fuzz_vernal_point_longitude_range: moderate jdns → [0, 360)
     ok(vpl_ok(f64_from(0)),                    "vpl(0) in [0,360)");

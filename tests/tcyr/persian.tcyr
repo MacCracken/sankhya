@@ -1,5 +1,5 @@
 # persian.tcyr — integration suite for the Persian (Solar Hijri) calendar port.
-# Ports every non-serde #[cfg(test)] test from rust-old/src/persian.rs.
+# Ports every non-serde #[cfg(test)] test from Rust 2.0.0 src/persian.rs.
 
 include "src/error.cyr"
 include "src/util.cyr"

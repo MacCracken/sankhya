@@ -27,7 +27,7 @@ network I/O beyond stdout for test output.
 | Version | Supported |
 |---------|-----------|
 | 3.x (Cyrius) | Yes |
-| 2.x (Rust, `rust-old/`) | Reference only, not maintained |
+| 2.x (Rust; source at git tag `2.0.0`) | No |
 
 ## Reporting
 

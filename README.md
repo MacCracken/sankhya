@@ -26,7 +26,7 @@ Part of the [AGNOS](https://github.com/MacCracken/agnosticos) ecosystem; the pri
 | `epoch` | Cross-civilizational | — | Precession, precessional ages, Seven Sages, cycle alignment, unified `correlate()` / `convert()` API |
 | `astro` | Archaeoastronomy | — | Coordinate systems, star catalog, precession, heliacal rising, monument alignment |
 
-Under the domain modules sits a foundation layer (`error`, `util`, `f64_util`, `logging`), a per-module `serial_*.cyr` JSON layer, an `lib.cyr` aggregator, and a minimal `main.cyr` smoke test.
+Under the domain modules sits a foundation layer (`error`, `util`, `f64_util`, `logging`), a per-module `serial_*.cyr` JSON layer, a `lib.cyr` aggregator, and a minimal `main.cyr` smoke test.
 
 ## Quick Start
 
@@ -99,11 +99,11 @@ In the Rust crate `varna`, `itihas`, and `avatara` were optional Cargo features 
 
 ## Port History
 
-Ported from Rust v2.0.0 (9,857 lines, 17 files) to Cyrius v3.0.0 (10,733 lines across 37 `src/*.cyr` files). The previous Rust source is preserved in `rust-old/` for reference.
+Ported from the Rust sankhya 2.0.0 crate (9,857 lines, 17 files) to Cyrius at 3.0.0. The Rust source is in git at the `2.0.0` tag (`git show 2.0.0:src/<module>.rs`). It stayed in the tree as `rust-old/` through 3.3.0. It is the parity oracle, and ADR-007 to ADR-011 record where sankhya deliberately differs from it. Current line, suite and assertion counts are in [docs/development/state.md](docs/development/state.md).
 
 - **Modules** — 15 domain modules (`mayan`, `babylonian`, `egyptian`, `vedic`, `chinese`, `greek`, `roman`, `islamic`, `gregorian`, `coptic`, `persian`, `hebrew`, `aztec`, `astro`, `epoch`) over a foundation layer (`error`, `util`, `f64_util`, `logging`), plus a per-module `serial_*.cyr` JSON layer, the `lib.cyr` aggregator, and `main.cyr`.
-- **Tests** — 32 `.tcyr` suites under `tests/tcyr/` (plus `tests/foundation.tcyr`), ≈1,346 assertions: per-module 729, serial round-trip 260, integration 198, adversarial / never-panic 159, foundation 22. `cyrius test tests/tcyr` reports **32 passed, 0 failed**.
-- **Benchmarks** — 18 benches in `tests/sankhya.bcyr`: all 16 original Rust criterion benches plus new `coptic` and `aztec` benches.
+- **Tests** — every Rust test has a Cyrius counterpart: each module's `#[cfg(test)]` suite, `tests/integration.rs` and `tests/adversarial.rs`. The 35 `.tcyr` suites under `tests/tcyr/` (plus `tests/foundation.tcyr`) add serial round-trip, malformed-JSON, lazy-init and usage-example suites, and `tests/sankhya.fcyr` is a fuzz harness. `cyrius test tests/tcyr` reports **35 passed, 0 failed**.
+- **Benchmarks** — 24 benches in `tests/sankhya.bcyr`: the 16 Rust criterion benches, plus `coptic`, `aztec`, the serial round trip, two searches and three varna renderers.
 - **Consumer bundle** — `dist/sankhya.cyr`, regenerated via `cyrius distlib`.
 - **Deps** — `bayan` (JSON, replaces serde / serde_json, full round-trip), `sakshi` (logging, replaces tracing), and `math` + `ganita` (f64 / extended math) are folded stdlib; `varna` 2.6.0, `itihas` 2.7.0, and `avatara` 2.17.0 are git-tagged sibling deps, always-on for full parity; `net` / `http` come in transitively to satisfy itihas's bundled hoosh HTTP client (unused by sankhya).
 - **Version** — `VERSION` holds `3.3.0`; `cyrius.cyml` derives it via `${file:VERSION}`.

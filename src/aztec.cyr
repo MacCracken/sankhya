@@ -1,11 +1,33 @@
 # aztec.cyr — Aztec (Mexica) calendar systems.
 #
-# Ports rust-old/src/aztec.rs: the Tonalpohualli (260-day sacred cycle) and
+# Ports Rust 2.0.0 src/aztec.rs: the Tonalpohualli (260-day sacred cycle) and
 # Xiuhpohualli (365-day solar cycle), plus the Calendar Round that meshes them.
 # Uses the Caso correlation (fall of Tenochtitlan, Aug 13 1521 CE Julian, JDN 2276828
 # = 1 Coatl / day 1 Xocotl Huetzi). The Rust's 2275856 was 15 Dec 1518 (ADR-008).
 # Self-contained (no include lines); resolves stdlib (str/vec/math f64) from the
 # consumer's [deps].
+#
+# Historical context (Rust 2.0.0 module docs):
+#   The two interlocking cycles are structurally parallel to the Mayan Tzolkin
+#   and Haab. The calendar was shared across Mesoamerican cultures (Mixtec,
+#   Zapotec and others) with local variations in day-sign names. The
+#   Tonalpohualli ("count of days") combined 13 numbers with 20 day signs into a
+#   260-day ritual cycle used for divination and religious scheduling. The
+#   Xiuhpohualli ("year count") had 18 months of 20 days plus 5 nemontemi
+#   ("empty/unlucky days"). The two cycles meshed into a Calendar Round of 52
+#   Xiuhpohualli years (18,980 days), identical in length to the Mayan Calendar
+#   Round; the New Fire Ceremony (Xiuhmolpilli) marked the completion of each
+#   52-year cycle. The Caso correlation places the fall of Tenochtitlan
+#   (13 August 1521) on the Tonalpohualli date 1 Coatl.
+#
+# Sources:
+#   - Caso, Los Calendarios Prehispánicos (UNAM, 1967) — Caso correlation
+#   - Day sign names and order: Sahagún, Historia General de las Cosas de
+#     Nueva España (Florentine Codex, 16th century)
+#   - Month names and structure: Townsend, The Aztecs (3rd ed., Thames &
+#     Hudson, 2009), ch. 14
+#   - Calendar Round mechanics: Aveni, Skywatchers of Ancient Mexico
+#     (University of Texas Press, 2001)
 #
 # Parity notes:
 #   - rem_euclid (util) is MANDATORY: `days` is negative for pre-correlation
@@ -22,19 +44,31 @@
 # Enum members are integer constants (no global-init cost, no forward-ref risk).
 enum AztecConst {
     AZTEC_CORRELATION_JDN = 2276828;   # 13 Aug 1521 Julian; Rust had 2275856 = 15 Dec 1518 (ADR-008)
+    # Tonalpohualli number (1-based) at the correlation date.
     CORRELATION_TONAL_NUMBER = 1;
+    # Tonalpohualli sign index (0-based) at the correlation date: Coatl = 4.
     CORRELATION_TONAL_SIGN = 4;
+    # Xiuhpohualli day-of-year (0-based) at the correlation date: day 1 of
+    # Xocotl Huetzi (month 10, 0-indexed month 9) = 9*20 + 0 = 180.
     CORRELATION_XIUH_DOY = 180;
+    # Calendar Round cycle length in days: lcm(260, 365) = 18,980 (~52 years).
     AZTEC_CALENDAR_ROUND_DAYS = 18980;
 }
 
 # ---------------------------------------------------------------------------
 # TonalpohualliSign — the 20 day signs (discriminant order = cyclic index)
 # ---------------------------------------------------------------------------
+# Each day sign (in Nahuatl) has an associated deity, direction and divinatory
+# meaning. The signs cycle independently of the 13-number trecena to produce the
+# 260-day sacred count (lcm(13, 20) = 260).
 enum TonalpohualliSign {
+    # Crocodile / Caiman, Wind, House, Lizard, Serpent
     TS_CIPACTLI; TS_EHECATL; TS_CALLI; TS_CUETZPALIN; TS_COATL;
+    # Death, Deer, Rabbit, Water, Dog
     TS_MIQUIZTLI; TS_MAZATL; TS_TOCHTLI; TS_ATL; TS_ITZCUINTLI;
+    # Monkey, Grass / Dead Grass, Reed, Jaguar, Eagle
     TS_OZOMATLI; TS_MALINALLI; TS_ACATL; TS_OCELOTL; TS_CUAUHTLI;
+    # Vulture, Movement / Earthquake, Flint Knife, Rain, Flower
     TS_COZCACUAUHTLI; TS_OLLIN; TS_TECPATL; TS_QUIAHUITL; TS_XOCHITL;
 }
 
@@ -129,11 +163,19 @@ fn tonalpohualli_to_str(p) {
 # ---------------------------------------------------------------------------
 # XiuhpohuallMonth — 18 named months + Nemontemi (discriminant order = index)
 # ---------------------------------------------------------------------------
+# Each named month has 20 days; Nemontemi has 5 "empty" days considered unlucky.
 enum XiuhpohuallMonth {
+    # 1 "Ceasing of Water", 2 "Flaying of Men", 3 "Small Vigil", 4 "Great Vigil"
     XM_ATLCAHUALO; XM_TLACAXIPEHUALIZTLI; XM_TOZOZTONTLI; XM_HUEYTOZOZTLI;
+    # 5 "Dryness", 6 "Eating of Maize and Beans", 7 "Small Feast of the Lords",
+    # 8 "Great Feast of the Lords"
     XM_TOXCATL; XM_ETZALCUALIZTLI; XM_TECUILHUITONTLI; XM_HUEYTECUILHUITL;
+    # 9 "Offering of Flowers", 10 "Fall of Xocotl", 11 "Sweeping", 12 "Arrival of the Gods"
     XM_TLAXOCHIMACO; XM_XOCOTLHUETZI; XM_OCHPANIZTLI; XM_TEOTLECO;
+    # 13 "Feast of the Mountains", 14 "Precious Feather", 15 "Raising of Banners",
+    # 16 "Descent of Water"
     XM_TEPEILHUITL; XM_QUECHOLLI; XM_PANQUETZALIZTLI; XM_ATEMOZTLI;
+    # 17 "Stretching", 18 "Growth", Nemontemi (5 unlucky days)
     XM_TITITL; XM_IZCALLI; XM_NEMONTEMI;
 }
 

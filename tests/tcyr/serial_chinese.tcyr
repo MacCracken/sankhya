@@ -1,5 +1,5 @@
 # serial_chinese.tcyr — serde round-trip parity for the chinese module.
-# Ports rust-old/src/chinese.rs #[cfg(test)] sexagenary_serde_roundtrip, plus a
+# Ports Rust 2.0.0 src/chinese.rs #[cfg(test)] sexagenary_serde_roundtrip, plus a
 # RodNumeral round-trip and standalone-enum round-trips. Verifies the emitted
 # JSON matches serde_json::to_string exactly (Rust field names, unit enums as
 # their variant-identifier string, integers as bare numbers), then parses it back

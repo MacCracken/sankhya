@@ -1,4 +1,4 @@
-# vedic.tcyr — port of rust-old/src/vedic.rs #[cfg(test)] mod tests.
+# vedic.tcyr — port of Rust 2.0.0 src/vedic.rs #[cfg(test)] mod tests.
 # stdlib + varna are auto-resolved by the build tool.
 include "src/error.cyr"
 include "src/util.cyr"

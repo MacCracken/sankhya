@@ -1,4 +1,4 @@
-# chinese.tcyr — port of rust-old/src/chinese.rs #[cfg(test)] mod tests.
+# chinese.tcyr — port of Rust 2.0.0 src/chinese.rs #[cfg(test)] mod tests.
 # stdlib + varna are auto-resolved by the build tool.
 include "src/error.cyr"
 include "src/util.cyr"

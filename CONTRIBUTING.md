@@ -2,10 +2,9 @@
 
 Thank you for your interest in contributing to Sankhya.
 
-Sankhya is a Cyrius library (toolchain `6.7.18`), ported from the Rust v2.0.0
-crate. The original Rust source is preserved read-only at `rust-old/` and serves
-as the reference oracle for every ported module (see
-[Cross-checking against Rust](#cross-checking-against-rust)).
+Sankhya is a Cyrius library (toolchain pinned in `cyrius.cyml`), ported from the Rust
+v2.0.0 crate. The Rust source is in git at the `2.0.0` tag and is the reference oracle for
+ported behaviour (see [Cross-checking against Rust](#cross-checking-against-rust)).
 
 ## Development Workflow
 
@@ -16,13 +15,13 @@ as the reference oracle for every ported module (see
    if performance is touched)
 5. Push the branch and open a pull request against `main`
 
-Keep PRs focused on one module or one logical change. A PR that touches a domain
-module should carry its cross-check against the `rust-old/` reference in the
-description.
+Keep PRs focused on one module or one logical change. A PR that changes a domain
+module's output should say what it was checked against: the primary source, and for
+ported behaviour the Rust 2.0.0 source.
 
 ## Prerequisites
 
-- Cyrius 6.7.18 (`cyriusly install 6.7.18`) — pinned in `cyrius.cyml`
+- The Cyrius version pinned in `cyrius.cyml` (`[package].cyrius`; `cyriusly install <version>`)
 
 ## Commands
 
@@ -31,10 +30,10 @@ description.
 | `cyrius build src/main.cyr build/sankhya` | Build the smoke-test binary |
 | `CYRIUS_DCE=1 cyrius build src/main.cyr build/sankhya` | Build (dead-code-elimination optimized) |
 | `./build/sankhya` | Run the CLI smoke test |
-| `cyrius test tests/tcyr` | Run the full suite (35 `.tcyr` suites, 2,179 assertions) — expect `35 passed, 0 failed` |
-| `cyrius bench tests/sankhya.bcyr` | Run the 18 benchmarks |
-| `cyrius lint src/*.cyr` | Lint |
-| `cyrius fmt src/*.cyr` | Format |
+| `cyrius test tests/tcyr` | Run the full suite (35 `.tcyr` suites, 2,225 assertions) — expect `35 passed, 0 failed` |
+| `cyrius bench tests/sankhya.bcyr` | Run the 24 benchmarks |
+| `cyrius lint <file>` | Lint one file (CI lints every `src/*.cyr`) |
+| `cyrius fmt <file> --check` | Check formatting (`cyrius fmt <file>` rewrites in place) |
 | `cyrius distlib` | Build the consumer bundle `dist/sankhya.cyr` |
 | `./scripts/bench-history.sh` | Run benchmarks + record history to `bench-history.csv` |
 
@@ -45,12 +44,13 @@ description.
   `coptic`, `persian`, `hebrew`, `aztec`, `astro`, `epoch`), the foundation
   (`error`, `util`, `f64_util`, `logging`), a per-module `serial_*.cyr` JSON
   layer, `lib.cyr` (the include-only aggregator), and `main.cyr` (smoke test)
-- `tests/tcyr/*.tcyr` — 32 test suites (per-module, serial round-trip,
-  integration, adversarial/never-panic); plus `tests/foundation.tcyr`
-- `tests/sankhya.bcyr` — 18 benchmarks
+- `tests/tcyr/*.tcyr` — 35 test suites (per-module, serial round-trip,
+  integration, adversarial/never-panic, malformed JSON, lazy init, usage
+  examples); plus `tests/foundation.tcyr`
+- `tests/sankhya.fcyr` — the fuzz harness (20,000 rounds)
+- `tests/sankhya.bcyr` — 24 benchmarks
 - `dist/sankhya.cyr` — the single-file bundle consumers include (built by
   `cyrius distlib`)
-- `rust-old/` — the frozen Rust v2.0.0 reference (do not modify)
 
 ## Adding a Module
 
@@ -63,22 +63,34 @@ description.
 4. Add `include "module_name.cyr"` (and the serial file) to `src/lib.cyr`.
 5. Add a test suite `tests/tcyr/module_name.tcyr` covering the happy path,
    serial round-trips, and adversarial/never-panic inputs.
-6. Cross-check the module's outputs against its `rust-old/` counterpart.
+6. Cite the primary source for every algorithm and constant, and pin each with a test
+   against an externally known value (ADR-008 shows the standard).
 7. Update the README module table.
 8. Verify: `cyrius build src/main.cyr build/sankhya && cyrius test tests/tcyr`.
 
 ## Cross-checking against Rust
 
-`rust-old/` holds the original Rust v2.0.0 crate (9,857 lines, 17 files) as a
-frozen reference oracle. It is not built, not tested, and not maintained.
+The Rust v2.0.0 crate (9,857 lines, 17 files) is the reference oracle. It is not
+in the tree: read it from git at the `2.0.0` tag, where it sits at the repo root.
+It is not built, tested or maintained, and `cargo` is never run against it.
 
-- **Do not modify `rust-old/`.** Use it only to verify Cyrius behavior.
-- Every ported module must produce the same results as its Rust counterpart for
-  the same inputs — calendar round-trips, numeral conversions, reciprocals,
-  epoch correlations, coordinate transforms.
-- A change whose output diverges from the Rust reference without an explicit,
-  documented justification is a bug. Note any intentional divergence (rounding,
-  ordering) in the PR description.
+```sh
+git show 2.0.0:src/hebrew.rs             # a module (tests are its #[cfg(test)] mod)
+git show 2.0.0:tests/integration.rs      # also tests/adversarial.rs, benches/, examples/
+```
+
+- Ported behaviour must give the same results as the Rust for the same inputs:
+  calendar round-trips, numeral conversions, reciprocals, epoch correlations,
+  coordinate transforms. The ported suites hold the Rust's expected values.
+- The Rust is the oracle, not ground truth. Where sankhya deliberately differs, an ADR
+  records it:
+  - ADR-007: input guards
+  - ADR-008: accuracy corrections
+  - ADR-009: Result-returning decoders
+  - ADR-010: context decoding
+  - ADR-011: the rest, found when `rust-old/` was retired
+
+  Any other divergence is a bug unless a new ADR records it.
 
 The Rust crate gated `varna` / `itihas` / `avatara` behind optional Cargo
 features. Cyrius has no feature-flag system yet, so those siblings are
@@ -106,7 +118,7 @@ true optional gating is a backlog item pending Cyrius support.
 - Smoke test in `src/main.cyr` (run via `./build/sankhya`)
 - Benchmarks in `tests/sankhya.bcyr` (run via `cyrius bench tests/sankhya.bcyr`
   or `./scripts/bench-history.sh`)
-- Target: `32 passed, 0 failed`, all modules cross-checked against `rust-old/`
+- Target: `35 passed, 0 failed`, `tests/foundation.tcyr` at 0 failed, and `fuzz: ok`
 
 ## Commits
 

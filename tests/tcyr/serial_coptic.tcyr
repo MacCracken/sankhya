@@ -1,5 +1,5 @@
 # serial_coptic.tcyr — serde round-trip parity tests for the coptic module.
-# Ports the serde_roundtrip #[cfg(test)] test from rust-old/src/coptic.rs and
+# Ports the serde_roundtrip #[cfg(test)] test from Rust 2.0.0 src/coptic.rs and
 # adds explicit JSON-format assertions (field names, enum as variant-name string).
 # Run: cyrius build tests/tcyr/serial_coptic.tcyr build/_s_coptic && ./build/_s_coptic
 

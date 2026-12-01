@@ -1,10 +1,22 @@
-# coptic.cyr — Coptic (Alexandrian) calendar (ported from rust-old/src/coptic.rs).
+# coptic.cyr — Coptic (Alexandrian) calendar (ported from Rust 2.0.0 src/coptic.rs).
 #
 # 13-month structure: months 1..12 have 30 days each, month 13 (Nasie /
 # Pi Kogi Enavot) has 5 epagomenal days (6 in leap years). Era = Anno Martyrum;
 # epoch = 1 Thout, Year 1 AM = August 29, 284 CE Julian = JDN 1825029.5.
 # Leap rule: year mod 4 == 3 (Euclidean). Bidirectional JDN conversion per
 # Dershowitz & Reingold, Calendrical Calculations (4th ed.), ch. 4.
+#
+# Historical context (Rust 2.0.0 module docs):
+#   The Coptic calendar descends from the ancient Egyptian civil calendar,
+#   reformed under Augustus in 25 BCE to add a leap day every four years. The
+#   Coptic era (Anno Martyrum) commemorates the accession of Diocletian and the
+#   era of Christian martyrs in Egypt. The Ethiopian calendar shares this
+#   structure but uses a different epoch (August 29, 8 CE Julian) and month
+#   names.
+#
+# Sources:
+#   - Dershowitz & Reingold, Calendrical Calculations (4th ed., Cambridge
+#     University Press, 2018), ch. 4
 #
 # Self-contained: no include lines (distlib bundler resolves stdlib + foundation).
 
@@ -31,9 +43,13 @@ fn coptic_epoch_jdn() {
 # Months 1..12 (CM_THOUT..CM_MESORI) have 30 days; CM_NASIE (12) has 5 or 6.
 # ---------------------------------------------------------------------------
 enum CopticMonth {
+    # Months 1-4; 1 Thout falls on September 11/12 (Gregorian).
     CM_THOUT;    CM_PAOPI;   CM_HATHOR;  CM_KOIAK;
+    # Months 5-8
     CM_TOBI;     CM_MESHIR;  CM_PAREMHAT; CM_PARMOUTI;
+    # Months 9-12
     CM_PASHONS;  CM_PAONI;   CM_EPIP;    CM_MESORI;
+    # Month 13, Nasie / Pi Kogi Enavot: 5 or 6 epagomenal days
     CM_NASIE;
 }
 
@@ -106,6 +122,8 @@ fn coptic_month_to_str(m) {
 # ---------------------------------------------------------------------------
 # CopticDate struct: { year: i64, month: CopticMonth, day: i64 }
 # Offsets: year(0) month(8) day(16) = 24 bytes.
+# The Coptic year begins on 1 Thout: August 29 Julian in common years, August
+# 30 Julian in the year before a Julian leap year.
 # ---------------------------------------------------------------------------
 enum CopticDateOff { CD_YEAR = 0; CD_MONTH = 8; CD_DAY = 16; CD_SIZE = 24; }
 
@@ -145,6 +163,7 @@ fn coptic_date_to_str(p) {
 
 # ---------------------------------------------------------------------------
 # Leap year & year length
+# In leap years (year mod 4 == 3) Nasie has 6 days instead of 5.
 # ---------------------------------------------------------------------------
 
 # Leap iff year.rem_euclid(4) == 3. rem_euclid load-bearing for negative years.

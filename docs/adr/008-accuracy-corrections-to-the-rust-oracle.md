@@ -51,6 +51,7 @@ Obliquity, GMST and LST now match the Rust formulas bit for bit at every sampled
   saved any of these values, or compared against the Rust crate, must re-baseline. The
   CHANGELOG lists each change.
 - **Neutral**: `rust-old/` stays frozen and now differs from sankhya in the places above.
+  (After 3.3.0 the `rust-old/` copy left the tree; the same source is at git tag `2.0.0`.)
   "Matches the Rust" now means "matches the Rust except as ADR-008 records". Models that
   are simplified rather than wrong are left alone: the arcus visionis heliacal model,
   which puts Sirius about three weeks before its observed date, and the two-term equation

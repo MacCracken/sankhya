@@ -5,7 +5,7 @@ Decisions about sankhya — what we chose, the context, and the consequences we 
 ## Conventions
 
 - **Filename**: `NNN-kebab-case-title.md`, zero-padded to three digits (the established
-  scheme here — `001`…`010`). Never renumber.
+  scheme here — `001`…`011`). Never renumber.
 - **One decision per ADR.** If a decision supersedes a prior one, add a new ADR and set the old one's status to `Superseded by NNN`.
 - **Status lifecycle**: `Proposed` → `Accepted` → (optionally) `Superseded` or `Deprecated`.
 - Use [`template.md`](template.md) as the starting point.
@@ -32,6 +32,7 @@ Decisions about sankhya — what we chose, the context, and the consequences we 
 | [008](008-accuracy-corrections-to-the-rust-oracle.md) | Correct the Rust oracle where it disagrees with its own sources (Hebrew epoch, Aztec correlation, precession, …) | Accepted (v3.1.3) |
 | [009](009-result-returning-decoders.md) | `<type>_from_json` returns a Result with serde's checks and messages | Accepted (v3.2.0) |
 | [010](010-context-decoding-through-upstream-codecs.md) | Decode `MultiCalendarDate`'s itihas and avatara context through those libraries' own codecs | Accepted (v3.3.0) |
+| [011](011-retire-rust-old.md) | Retire `rust-old/`; read the Rust oracle from the `2.0.0` tag, and record the divergences no earlier ADR did | Accepted (after 3.3.0) |
 
 ADRs 001–005 were written for the Rust crate (v1.x–2.0.0). They remain accurate about the
 *domain* decisions (algorithms, correlation constants, data models); where the Rust

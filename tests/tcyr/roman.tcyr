@@ -1,4 +1,4 @@
-# roman.tcyr — port of rust-old/src/roman.rs #[cfg(test)] suite.
+# roman.tcyr — port of Rust 2.0.0 src/roman.rs #[cfg(test)] suite.
 # Serde round-trip test is intentionally skipped (JSON is a later module).
 include "src/error.cyr"
 include "src/util.cyr"

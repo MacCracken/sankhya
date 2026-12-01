@@ -20,9 +20,11 @@ read the code with `sk_result_code(r_t, r_v)` and the message with `sk_err_msg(r
 > Every sample below is compiled and checked by `tests/tcyr/usage_examples.tcyr`;
 > edit the two together.
 
-> **No `cargo run --example`.** The Rust crate shipped runnable
-> `examples/*.rs`; Cyrius has no example runner, so those worked examples are
-> folded into this guide below.
+> **No `cargo run --example`.** The Rust crate shipped ten runnable
+> `examples/*.rs` (in git at the `2.0.0` tag). Cyrius has no example runner, so
+> each of them is folded into a worked example below: mayan, babylonian, egyptian,
+> vedic, chinese, greek, roman, islamic and epoch, with `basic.rs` spread across
+> them.
 
 ## Quick Start
 
@@ -133,6 +135,76 @@ var bad = is_valid_roman(str_from("IIII"));      # 0
 Operands are Rust's `u32`: a negative or larger operand is `Err(InvalidBase)`, and a
 sum or product past `u32::MAX` is `Err(Overflow)` with Rust's message.
 
+### Egyptian fractions, multiplication and the Sothic cycle
+
+`decompose` writes a fraction as distinct unit fractions by the greedy method (ADR-001) and
+returns `Result` of a vec of denominators. Doubling multiplication and division follow the
+Rhind papyrus.
+
+```cyrius
+var f_t, f_v = decompose(3, 7);          # Ok(vec [3, 11, 231]): 3/7 = 1/3 + 1/11 + 1/231
+var g_t, g_v = decompose(5, 11);         # Ok(vec [3, 9, 99])
+var prod = egyptian_multiply(12, 13);    # 156, by doubling
+var d_t, d_v = egyptian_divide(10, 3);   # Ok(EgyDiv): egydiv_quotient 3, egydiv_fractions [3]
+var sirius = sopdet();                   # Decan record: decan_number 20, "Sopdet"
+var drift = sothic_drift(100);           # f64 25.0 days after 100 years
+var pos = sothic_position(J2000_JDN);    # SothicPos: cycle 1, year 400, drift 100.0 days
+```
+
+### Vedic mathematics
+
+```cyrius
+var s2 = sulba_sqrt2();                  # f64 ~ 1.4142156862745 (Baudhayana's 577/408)
+var diag = sulba_diagonal(f64_from(3), f64_from(4));   # f64 5.0
+var n_t, n_v = vedic_multiply_nikhilam(97, 96);
+var steps = result_unwrap(n_t, n_v);     # nk_base 100, nk_da 3, nk_db 4, nk_cross 93
+var p = nk_product(steps);               # 9312
+var enc = katapayadi_encode(314);        # "gha-ka-ga" (digits written in reverse)
+var k_t, k_v = katapayadi_decode(enc);   # Ok(314)
+var m_t, m_v = meru_prastara(6);         # Ok(6 rows); the last is [1, 5, 10, 10, 5, 1]
+```
+
+### Chinese mathematics
+
+`chinese_remainder` takes a vec of `crt_pair(remainder, modulus)` records and an out
+pointer. It returns 1 and writes the smallest non-negative solution, or returns 0 (None)
+when the moduli are not pairwise coprime. `magic_square(n)` returns 0 for even n or n < 3.
+
+```cyrius
+# Sun Tzu's problem: x = 2 (mod 3), x = 3 (mod 5), x = 2 (mod 7)
+var pairs = vec_new();
+vec_push(pairs, crt_pair(2, 3));
+vec_push(pairs, crt_pair(3, 5));
+vec_push(pairs, crt_pair(2, 7));
+var x = 0;
+var found = chinese_remainder(pairs, &x);   # 1, and x = 23
+var a = rod_numeral_new(42);
+var b = rod_numeral_new(17);
+var sum = rod_value(rod_add(a, b));         # 59; rod_numeral_to_str renders the rods
+var lo_shu = magic_square(3);               # rows [2,7,6] [9,5,1] [4,3,8]
+var magic = is_magic_square(lo_shu);        # 1 (every line sums to 15)
+var sq5 = magic_square(5);                  # Siamese method, magic constant 65
+```
+
+### Islamic algebra and the Hijri calendar
+
+The solvers take f64 coefficients and return records: `aljabr_sol_form` is one of
+al-Khwarizmi's six forms (`ALJ_*`), and `aljabr_sol_roots` / `khres_roots` are vecs of
+f64 roots in ascending order.
+
+```cyrius
+var q_t, q_v = solve_al_jabr(f64_from(1), f64_from(10), f64_from(0 - 39));
+var sol = result_unwrap(q_t, q_v);       # x^2 + 10x = 39: ALJ_SQUARES_AND_ROOTS_EQUAL_NUMBER
+var roots = aljabr_sol_roots(sol);       # [3.0]
+var c_t, c_v = complete_the_square(f64_from(10), f64_from(39));
+var sq = result_unwrap(c_t, c_v);        # csq_x 3.0, csq_area 64.0
+var k_t, k_v = classify_khayyam_cubic(f64_from(1), f64_from(0), f64_from(6), f64_from(0 - 20));
+var kh = result_unwrap(k_t, k_v);        # x^3 + 6x = 20: KCT_CUBE_AND_THING_EQUAL_NUMBER, root 2
+var epoch = jdn_to_hijri(HIJRI_EPOCH_JDN);              # "1 Muharram 1 AH"
+var day = jdn_to_hijri(f64_parse("2460767.5"));         # "3 Shawwal 1446 AH"
+var leap = hijri_is_leap(hijri_date_year(day));         # 0
+```
+
 ### Cross-calendar `convert()`
 
 The `epoch` capstone bridges every system. Wrap a source date in a
@@ -155,10 +227,16 @@ var c_t, c_v = correlate(J2000_JDN);
 var bp = bp_to_jdn(f64_from(12800));     # 12,800 years Before Present -> JDN
 var pos = precessional_age(J2000_JDN);   # AgePosition record
 var sages = seven_sages();               # vec of the six Seven Sages traditions
+var saros = cycle_period(CN_SAROS);      # f64 ~ 6585.32 days
+var metonic = cycle_period(CN_METONIC);  # f64 6939.75 days (19 Julian years)
 ```
 
-The module constants fill themselves in on first use (from 3.1.3), so `*_init()` calls
-are optional. A month outside its calendar's range, a day below 1, an unknown variant,
+Every function builds the tables and constants it needs on first use (from 3.1.3), so
+`*_init()` calls are optional before calling one. The f64 constants held in globals are not:
+`GREGORIAN_EPOCH_JDN`, `PERSIAN_EPOCH_JDN`, `HEBREW_EPOCH_JDN`, `SAROS_DAYS`, the epoch
+module's Great Year and Before Present constants and the like read 0 until their module has
+initialised. Before reading one directly, call that module's `*_init()` or any of its
+functions, or use an accessor such as `gregorian_epoch_jdn()`. A month outside its calendar's range, a day below 1, an unknown variant,
 or a non-finite or |JDN| > 1e14 input is an `Err(InvalidDate)`, never a crash or a
 garbage `Ok`.
 

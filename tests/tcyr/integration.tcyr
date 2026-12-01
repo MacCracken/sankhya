@@ -1,4 +1,4 @@
-# integration.tcyr — port of rust-old/tests/integration.rs.
+# integration.tcyr — port of Rust 2.0.0 tests/integration.rs.
 #
 # ~68 #[test]s spanning ALL modules: Mayan, Babylonian, Egyptian, Vedic,
 # Chinese, Greek, Roman, Gregorian/Coptic/Persian/Hebrew JDN round-trips,
@@ -223,8 +223,10 @@ fn test_babylonian() {
     assert_eq(vec_len(r_2), 1, "recip(2) 1 digit");
     assert_eq(vec_get(r_2, 0), 30, "recip(2)=[30]");
     var r_3 = reciprocal_lookup(tab, 3);
+    assert_eq(vec_len(r_3), 1, "recip(3) 1 digit");
     assert_eq(vec_get(r_3, 0), 20, "recip(3)=[20]");
     var r_4 = reciprocal_lookup(tab, 4);
+    assert_eq(vec_len(r_4), 1, "recip(4) 1 digit");
     assert_eq(vec_get(r_4, 0), 15, "recip(4)=[15]");
     var r_8 = reciprocal_lookup(tab, 8);
     assert_eq(vec_len(r_8), 2, "recip(8) 2 digits");

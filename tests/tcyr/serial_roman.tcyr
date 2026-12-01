@@ -1,5 +1,5 @@
 # serial_roman.tcyr — serde round-trip parity for the roman module.
-# Ports rust-old/src/roman.rs's #[test] fn serde_roundtrip:
+# Ports Rust 2.0.0 src/roman.rs's #[test] fn serde_roundtrip:
 #   let n = RomanNumeral::from_value(1776).unwrap();
 #   let json = serde_json::to_string(&n).unwrap();
 #   let back: RomanNumeral = serde_json::from_str(&json).unwrap();

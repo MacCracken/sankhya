@@ -1,4 +1,4 @@
-# astro.cyr — archaeoastronomy computations (ported from rust-old/src/astro.rs).
+# astro.cyr — archaeoastronomy computations (ported from Rust 2.0.0 src/astro.rs).
 #
 # Coordinate systems (equatorial / ecliptic / horizontal) with pairwise
 # conversions; mean obliquity of the ecliptic (IAU / Lieske 1977); approximate
@@ -7,6 +7,25 @@
 # IAU precession of equatorial coordinates (Lieske 1977, Meeus ch.21); heliacal
 # rising search via the arcus-visionis model (Schaefer 1987); monument-alignment
 # analysis against solstice/equinox sunrise-sunset and star-rising azimuths.
+#
+# Historical context (Rust 2.0.0 module docs):
+#   Archaeoastronomy studies how ancient cultures observed and interpreted
+#   celestial phenomena. This module provides the computational foundation:
+#   coordinate transformations between equatorial, ecliptic and horizontal
+#   systems; precession corrections for deep historical dates; heliacal rising
+#   predictions for calendrically significant stars; and monument alignment
+#   analysis.
+#
+# Sources:
+#   - Meeus, Astronomical Algorithms (2nd ed., Willmann-Bell, 1998): ch. 12
+#     sidereal time, ch. 13 coordinate transformations, ch. 15 rising azimuths,
+#     ch. 21 precession, ch. 25 solar position
+#   - Ruggles, Archaeoastronomy and Ethnoastronomy (Cambridge, 2011)
+#   - Schaefer, "Heliacal Rise Phenomena", Journal for the History of Astronomy
+#     (1987)
+#   - Lieske et al., "Expressions for the Precession Quantities", Astronomy &
+#     Astrophysics 58, 1-16 (1977)
+#   - Star coordinates: the Hipparcos catalog (ESA, 1997)
 #
 # SELF-CONTAINED: no include lines (the distlib bundler strips them; stdlib +
 # ganita + sakshi are resolved from the consumer's [deps]). J2000_JDN and
@@ -24,31 +43,31 @@
 
 # StarName — discriminant order IS the STAR_CATALOG index (0=Sirius..19=Dubhe).
 enum StarName {
-    SN_SIRIUS = 0;
-    SN_CANOPUS = 1;
-    SN_VEGA = 2;
-    SN_ARCTURUS = 3;
-    SN_RIGEL = 4;
-    SN_PROCYON = 5;
-    SN_BETELGEUSE = 6;
-    SN_ALDEBARAN = 7;
-    SN_ANTARES = 8;
-    SN_SPICA = 9;
-    SN_POLLUX = 10;
-    SN_FOMALHAUT = 11;
-    SN_DENEB = 12;
-    SN_REGULUS = 13;
-    SN_POLARIS = 14;
-    SN_THUBAN = 15;
-    SN_KOCHAB = 16;
-    SN_PLEIADES = 17;
-    SN_ALCYONE = 18;
-    SN_DUBHE = 19;
+    SN_SIRIUS = 0;      # α CMa: brightest star, governed the Egyptian calendar
+    SN_CANOPUS = 1;     # α Car: second brightest, navigation star
+    SN_VEGA = 2;        # α Lyr: former pole star ~12,000 BCE
+    SN_ARCTURUS = 3;    # α Boo: brightest in the northern celestial hemisphere
+    SN_RIGEL = 4;       # β Ori: Orion's foot
+    SN_PROCYON = 5;     # α CMi: "before the dog" (rises before Sirius)
+    SN_BETELGEUSE = 6;  # α Ori: Orion's shoulder, red supergiant
+    SN_ALDEBARAN = 7;   # α Tau: "the follower" of the Pleiades
+    SN_ANTARES = 8;     # α Sco: "rival of Mars", heart of the Scorpion
+    SN_SPICA = 9;       # α Vir: used by Hipparchus to discover precession
+    SN_POLLUX = 10;     # β Gem: one of the Dioscuri twins
+    SN_FOMALHAUT = 11;  # α PsA: one of the four Royal Stars of Persia
+    SN_DENEB = 12;      # α Cyg: Summer Triangle, future pole star
+    SN_REGULUS = 13;    # α Leo: "little king", Royal Star of Persia
+    SN_POLARIS = 14;    # α UMi: current north pole star
+    SN_THUBAN = 15;     # α Dra: pole star of the pyramid builders (~2800 BCE)
+    SN_KOCHAB = 16;     # β UMi: pole star ~1500 BCE
+    SN_PLEIADES = 17;   # cluster center: calendrically important worldwide
+    SN_ALCYONE = 18;    # η Tau: brightest Pleiad
+    SN_DUBHE = 19;      # α UMa: pointer star to Polaris
 }
 
 enum HeliacalEventType {
-    HET_RISING = 0;
-    HET_SETTING = 1;
+    HET_RISING = 0;   # first visibility at dawn after conjunction with the Sun
+    HET_SETTING = 1;  # last visibility at dusk before conjunction with the Sun
 }
 
 # AlignmentTarget — the 6 fieldless variants plus StarRising(StarName). The
@@ -59,8 +78,8 @@ enum AlignmentTarget {
     AT_SUMMER_SOLSTICE_SUNSET = 1;
     AT_WINTER_SOLSTICE_SUNRISE = 2;
     AT_WINTER_SOLSTICE_SUNSET = 3;
-    AT_EQUINOX_SUNRISE = 4;
-    AT_EQUINOX_SUNSET = 5;
+    AT_EQUINOX_SUNRISE = 4;  # ~90° azimuth
+    AT_EQUINOX_SUNSET = 5;   # ~270° azimuth
     AT_STAR_RISING = 6;
 }
 
@@ -69,6 +88,9 @@ enum AlignmentTarget {
 # ---------------------------------------------------------------------------
 
 # CelestialCoord { ra_hours: f64, dec_degrees: f64 }
+# The fundamental system of positional astronomy, referenced to the celestial
+# equator and vernal equinox: RA in decimal hours (0-24), Dec in decimal
+# degrees (-90 to +90).
 enum CcOff { CC_RA = 0; CC_DEC = 8; CC_SIZE = 16; }
 # Allocate a CelestialCoord (equatorial): ra_hours = right ascension in
 # decimal hours (0-24), dec_degrees = declination in degrees (-90..+90); f64.
@@ -87,6 +109,10 @@ fn cc_ra_hours(p) { return load64(p + CC_RA); }
 fn cc_dec_degrees(p) { return load64(p + CC_DEC); }
 
 # EclipticCoord { longitude: f64, latitude: f64 }
+# Referenced to the ecliptic plane (Earth's orbital plane) and the vernal
+# equinox; longitude 0-360, latitude -90 to +90 degrees. Used extensively in
+# ancient astronomy: most Babylonian, Greek and Indian positional data is in
+# ecliptic coordinates.
 enum EcOff { EC_LON = 0; EC_LAT = 8; EC_SIZE = 16; }
 # Allocate an EclipticCoord: longitude (0-360) and latitude (-90..+90), both
 # f64 degrees, referenced to the ecliptic plane and the vernal equinox.
@@ -105,6 +131,9 @@ fn ec_longitude(p) { return load64(p + EC_LON); }
 fn ec_latitude(p) { return load64(p + EC_LAT); }
 
 # HorizontalCoord { azimuth: f64, altitude: f64 }
+# Referenced to the observer's local horizon. Azimuth is measured from north
+# (0°) through east (90°), south (180°) and west (270°); altitude is degrees
+# above the horizon (-90 to +90).
 enum HcOff { HC_AZ = 0; HC_ALT = 8; HC_SIZE = 16; }
 # Allocate a HorizontalCoord: azimuth in degrees from north through east
 # (0-360) and altitude in degrees above the horizon (-90..+90); both f64.
@@ -124,6 +153,9 @@ fn hc_altitude(p) { return load64(p + HC_ALT); }
 
 # Star { name: Str, bayer: Str, constellation: Str, ra_j2000: f64,
 #        dec_j2000: f64, visual_magnitude: f64 }
+# J2000.0 equatorial coordinates and apparent visual magnitude for stars of
+# archaeological significance: bright stars used in ancient calendars, monument
+# alignments and heliacal rising observations.
 enum StOff { ST_NAME = 0; ST_BAYER = 8; ST_CONST = 16; ST_RA = 24; ST_DEC = 32; ST_MAG = 40; ST_SIZE = 48; }
 # Allocate a Star catalog record: name, Bayer designation and constellation
 # (Str), then J2000.0 right ascension (hours), declination (degrees) and
@@ -209,7 +241,7 @@ fn ar_azimuth(p) { return load64(p + AR_AZ); }
 fn ar_deviation(p) { return load64(p + AR_DEV); }
 
 # ---------------------------------------------------------------------------
-# Parsed constant globals (all set once by astro_init; 0 = not yet built)
+# Parsed constant globals (all set once by astro_init; 0 until it runs)
 # ---------------------------------------------------------------------------
 
 var astro_init_done = 0;
@@ -451,6 +483,9 @@ fn obliquity_of_ecliptic(jdn) {
 
 # ---------------------------------------------------------------------------
 # Coordinate conversions
+# The horizontal conversion is simplified: it does not account for atmospheric
+# refraction, aberration or nutation, which suits archaeoastronomy work where
+# ~0.5° accuracy is sufficient (Meeus ch. 13; sidereal time after ch. 12).
 # ---------------------------------------------------------------------------
 
 # Convert a CelestialCoord to a fresh EclipticCoord (degrees, longitude in
@@ -677,6 +712,10 @@ fn star_position_at(name, jdn) {
 
 # ---------------------------------------------------------------------------
 # Heliacal rising
+# A heliacal rising occurs when a star first becomes visible at dawn after its
+# period of invisibility near the Sun. The arcus visionis model (after Schaefer
+# 1987) decides when the Sun is far enough below the horizon for the star to
+# be visible: brighter stars need less solar depression.
 # ---------------------------------------------------------------------------
 
 # Arcus visionis (minimum solar depression angle), degrees. Schoch/Purrington.
@@ -747,6 +786,10 @@ fn _heliacal_morning_visible(name, jdn, observer_lat, min_depression) {
 
 # ---------------------------------------------------------------------------
 # Monument alignment
+# Solstice azimuths use the solar declination at solstice (~±23.44°) and the
+# standard sunrise azimuth formula (Meeus ch. 15). monument_alignment checks
+# every standard target (solstice and equinox sunrise/sunset, major star rising
+# points) against a monument's bearing and keeps those within the tolerance.
 # ---------------------------------------------------------------------------
 
 # Azimuth (degrees from north) of solstice sunrise for a latitude. summer: 1/0.

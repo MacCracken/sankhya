@@ -2,13 +2,14 @@
 
 > **Sankhya** (Sanskrit: enumeration/analysis) — ancient mathematical systems,
 > historical calendars, and archaeoastronomy for AGNOS. Ported from Rust
-> v2.0.0 to a Cyrius library (toolchain `6.4.69`).
+> v2.0.0 to a Cyrius library at 3.0.0 (toolchain pinned in `cyrius.cyml`).
+> Current line and test counts are in [state.md](../development/state.md).
 
 ## Module Map
 
 ```
 sankhya/
-├── src/                         — 10,733 lines across 37 .cyr files
+├── src/                         — 37 .cyr files
 │   ├── main.cyr                 — binary entry point / smoke test (does NOT include the library)
 │   ├── lib.cyr                  — library aggregator (the ONLY src file with `include` lines; drives distlib)
 │   │
@@ -43,13 +44,15 @@ sankhya/
 │   └── serial_chinese.cyr       serial_persian.cyr   serial_epoch.cyr
 │
 ├── tests/
-│   ├── tcyr/                    — 32 .tcyr suites, ~1,346 assertions (cyrius test tests/tcyr)
-│   ├── foundation.tcyr          — 22 foundation assertions
-│   └── sankhya.bcyr             — 18-benchmark suite (cyrius bench tests/sankhya.bcyr)
+│   ├── tcyr/                    — 35 .tcyr suites (cyrius test tests/tcyr)
+│   ├── foundation.tcyr          — foundation assertions
+│   ├── sankhya.fcyr             — fuzz harness, 20,000 rounds
+│   └── sankhya.bcyr             — 24-benchmark suite (cyrius bench tests/sankhya.bcyr)
 ├── dist/
 │   └── sankhya.cyr              — single-file consumer bundle (cyrius distlib)
-├── build/                       — compiled artifacts (gitignored, regenerated)
-└── rust-old/                    — preserved Rust v2.0.0 source (9,857 lines, 17 files — frozen reference oracle)
+├── docs/                        — ADRs, architecture, guides, roadmap and state
+├── scripts/                     — bench-history.sh, version-bump.sh
+└── build/                       — compiled artifacts (gitignored, regenerated)
 ```
 
 The `[lib].modules` list in `cyrius.cyml` fixes the dependency order for the
@@ -86,7 +89,8 @@ Integer / day count / JDN / CalendarDate
 ```
 
 Every domain type has a matching `serial_*` module providing
-`<type>_to_json(p)` → `Str` and `<type>_from_json(v)` → pointer, plus a
+`<type>_to_json(p)` → `Str` and `<type>_from_json(v)` → `Ok(value)` or
+`Err(SKE_DESERIALIZE)` with serde's checks and messages (ADR-009), plus a
 `<type>_eq(a, b)` used by the round-trip suites. Serialization is the only
 "output" path; it is entirely in-memory (build a JSON string, parse it back).
 
@@ -179,8 +183,8 @@ Consumers include a single file — `dist/sankhya.cyr`, produced by `cyrius dist
 
 ## Architecture Decision Records
 
-The Rust-era ADRs remain valid and compiler-agnostic (they describe algorithm and
-constant choices, not the Rust surface):
+The full index is [`../adr/README.md`](../adr/README.md). The Rust-era ADRs remain valid
+and compiler-agnostic (they describe algorithm and constant choices, not the Rust surface):
 
 - [ADR-001](../adr/001-unit-fraction-algorithm.md) — Egyptian fraction decomposition (greedy algorithm)
 - [ADR-002](../adr/002-gmt-correlation-constant.md) — GMT correlation constant (JDN 584,283)
@@ -192,14 +196,23 @@ constant choices, not the Rust surface):
 > is always-on under Cyrius. The algorithmic decision it records (script rendering
 > delegated to varna) is unchanged.
 
+The Cyrius-era ADRs:
+
+- [ADR-006](../adr/006-always-on-dependencies.md) — varna / itihas / avatara compiled in unconditionally
+- [ADR-007](../adr/007-input-domain-guards.md) — reject inputs the Rust types ruled out
+- [ADR-008](../adr/008-accuracy-corrections-to-the-rust-oracle.md) — correct the Rust oracle where it disagrees with its sources
+- [ADR-009](../adr/009-result-returning-decoders.md) — `<type>_from_json` returns a Result, as serde did
+- [ADR-010](../adr/010-context-decoding-through-upstream-codecs.md) — `MultiCalendarDate` context decodes through itihas's and avatara's codecs
+- [ADR-011](../adr/011-retire-rust-old.md) — retire `rust-old/`; the oracle is the `2.0.0` tag, and the remaining divergences are listed
+
 ## Design Principles
 
-- **Historically accurate** — real formulas, real correlations; the Rust source in
-  `rust-old/` is the parity oracle.
+- **Historically accurate** — real formulas, real correlations, primary sources cited. The
+  Rust 2.0.0 source (git tag `2.0.0`) is the parity oracle, corrected where ADR-008 says.
 - **Pure & deterministic** — no I/O, no global mutation beyond lazy-init caches.
 - **Every type round-trips** — a `serial_*` module for each domain module, verified
-  by the 260-assertion round-trip suite.
+  by its `serial_<module>` suite; `serial_malformed` feeds every decoder hostile JSON.
 - **Zero unwrap/panic** — all fallible paths return `Result` via `Ok` / `sk_fail`;
-  the adversarial suite (159 assertions) proves the never-panic contract.
+  the adversarial suite and the fuzz harness check the never-panic contract.
 - **Composable** — each domain module is independent; `epoch` is the only fan-in.
 - **Single-file distribution** — `dist/sankhya.cyr` is the whole public surface.

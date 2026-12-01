@@ -1,10 +1,26 @@
-# mayan.cyr — Mayan mathematics and calendar systems (ported from rust-old/src/mayan.rs).
+# mayan.cyr — Mayan mathematics and calendar systems (ported from Rust 2.0.0 src/mayan.rs).
 #
 # Vigesimal (base-20) numbers, dot/bar/shell numeral glyphs (0-19), the
 # five-position Long Count calendar (kin/uinal/tun/katun/baktun) with JDN
 # correlation via the GMT constant 584283, the Tzolkin 260-day sacred cycle,
 # the Haab 365-day solar calendar, the combined Calendar Round (18,980-day
 # cycle) with forward-search matchers, and Dresden-Codex Venus phase.
+#
+# Historical context (Rust 2.0.0 module docs):
+#   The Maya developed one of the most sophisticated mathematical and
+#   astronomical systems in the ancient world. Their vigesimal number system
+#   included a true zero (the shell glyph) centuries before the concept appeared
+#   in the Old World. The Long Count tracked time from a mythological creation
+#   date of 11 August 3114 BCE (proleptic Gregorian; GMT correlation constant
+#   584,283).
+#
+# Sources:
+#   - Goodman-Martinez-Thompson (GMT) correlation: JDN 584,283 for the Long
+#     Count epoch. See Thompson, Maya Hieroglyphic Writing (1950)
+#   - Venus table from the Dresden Codex (c. 13th century CE): Aveni,
+#     Skywatchers of Ancient Mexico (University of Texas Press, 2001)
+#   - Tzolkin/Haab cycle mechanics: Lounsbury, "Maya Numeration, Computation,
+#     and Calendrical Astronomy" in Dictionary of Scientific Biography (1978)
 #
 # Pure integer arithmetic over day counts; all Rust operands are non-negative
 # u64 so plain `%` and `/` (truncated) match Rust exactly (no rem_euclid needed).
@@ -16,6 +32,8 @@
 
 # --- Integer constants (enum members: no global-init cost) ---
 # EPOCH_JDN: GMT correlation JDN of the Mayan creation date (Aug 11, 3114 BCE).
+#   The GMT (Goodman-Martinez-Thompson) correlation is the most widely accepted
+#   correlation between the Mayan and Western calendars.
 # CALENDAR_ROUND_DAYS: lcm(260,365), Calendar Round cycle length (~52 years).
 enum MayanConst {
     EPOCH_JDN = 584283;
@@ -89,6 +107,8 @@ fn from_vigesimal(digits) {
 # ---------------------------------------------------------------------------
 # Mayan numeral glyphs — MayanNumeral { dots, bars, shell }
 # ---------------------------------------------------------------------------
+# A dot represents 1 (up to 4 dots), a bar represents 5 (up to 3 bars) and a
+# shell glyph represents 0. For example, 13 = 3 dots + 2 bars, 0 = shell.
 # Offsets: dots(0) bars(8) shell(16) = 24 bytes. shell is a bool (0/1).
 enum MayanNumeralOff { MN_DOTS = 0; MN_BARS = 8; MN_SHELL = 16; MN_SIZE = 24; }
 
@@ -141,6 +161,9 @@ fn mayan_numeral_value(p) {
 # ---------------------------------------------------------------------------
 # Long Count calendar — LongCount { baktun, katun, tun, uinal, kin }
 # ---------------------------------------------------------------------------
+# Five place-value positions: kin = 1 day; uinal = 20 kin = 20 days;
+# tun = 18 uinal = 360 days; katun = 20 tun = 7,200 days;
+# baktun = 20 katun = 144,000 days.
 # Offsets: baktun(0) katun(8) tun(16) uinal(24) kin(32) = 40 bytes.
 enum LongCountOff { LC_BAKTUN = 0; LC_KATUN = 8; LC_TUN = 16; LC_UINAL = 24; LC_KIN = 32; LC_SIZE = 40; }
 
@@ -294,8 +317,11 @@ fn longcount_to_str(p) {
 # ---------------------------------------------------------------------------
 # The 20 day signs. Enum value IS the index into the ordered DAY_SIGNS table.
 enum DaySign {
+    # Water Lily / Crocodile, Wind, Night / Darkness, Seed / Corn, Serpent, Death, Deer / Hand
     DS_IMIX; DS_IK; DS_AKBAL; DS_KAN; DS_CHICCHAN; DS_CIMI; DS_MANIK;
+    # Star / Venus, Water / Offering, Dog, Monkey, Grass / Road, Reed, Jaguar, Eagle
     DS_LAMAT; DS_MULUC; DS_OC; DS_CHUEN; DS_EB; DS_BEN; DS_IX; DS_MEN;
+    # Vulture / Owl, Earth, Flint / Knife, Storm / Rain, Lord / Sun
     DS_CIB; DS_CABAN; DS_ETZNAB; DS_CAUAC; DS_AHAU;
 }
 
@@ -342,6 +368,8 @@ fn all_daysign_names() {
 #must_use
 fn daysign_name(i) { return sk_name_at(all_daysign_names(), i); }
 
+# A number (1-13, the trecena) cycles with one of 20 day signs; the full cycle
+# is lcm(13, 20) = 260 days.
 # Tzolkin { number, day_sign }. Offsets: number(0) day_sign(8) = 16 bytes.
 enum TzolkinOff { TZ_NUMBER = 0; TZ_DAYSIGN = 8; TZ_SIZE = 16; }
 
@@ -391,8 +419,11 @@ fn tzolkin_to_str(p) {
 # ---------------------------------------------------------------------------
 # The 19 months (18 regular + Wayeb). Enum value IS the index into HAAB_MONTHS.
 enum HaabMonth {
+    # months 1-8
     HM_POP; HM_WO; HM_SIP; HM_SOTZ; HM_SEK; HM_XUL; HM_YAXKIN; HM_MOL;
+    # months 9-16
     HM_CHEN; HM_YAX; HM_SAK; HM_KEH; HM_MAK; HM_KANKIN; HM_MUAN; HM_PAX;
+    # months 17-18, then Wayeb (5 unlucky days)
     HM_KAYAB; HM_KUMKU; HM_WAYEB;
 }
 
@@ -437,6 +468,7 @@ fn all_haabmonth_names() {
 #must_use
 fn haabmonth_name(i) { return sk_name_at(all_haabmonth_names(), i); }
 
+# 18 months of 20 days each (days 0-19), plus Wayeb (5 "nameless" days, 0-4).
 # Haab { day, month }. Offsets: day(0) month(8) = 16 bytes.
 enum HaabOff { HB_DAY = 0; HB_MONTH = 8; HB_SIZE = 16; }
 
@@ -577,6 +609,9 @@ fn find_tzolkin(tzolkin_number, tzolkin_sign, start_day) {
 # ---------------------------------------------------------------------------
 # The 4 Venus phases tracked in the Dresden Codex.
 enum VenusPhase {
+    # Morning star (visible, 236 days in the Mayan model); superior conjunction
+    # (hidden, 90 days); evening star (visible, 250 days); inferior conjunction
+    # (hidden, 8 days).
     VP_MORNING_STAR; VP_SUPERIOR_CONJUNCTION; VP_EVENING_STAR; VP_INFERIOR_CONJUNCTION;
 }
 
@@ -609,6 +644,9 @@ fn venusphase_name(i) { return sk_name_at(all_venusphase_names(), i); }
 
 # VENUS_SYNODIC_PERIOD = 583.92 (f64). Documentation-only: never used in any
 # computation (venus_phase uses the integer 584). Lazy-parsed once.
+# 5 x 584 = 2920 = 8 x 365. The Rust doc calls the Dresden Codex table accurate
+# to within 2 hours over 500 years; that holds for the table with its periodic
+# corrections, not for a bare 584-day count.
 var venus_synodic_period_val = 0;
 var venus_synodic_period_done = 0;
 # Maya synodic period of Venus: 583.92 days (f64). The Dresden Codex table

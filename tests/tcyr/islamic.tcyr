@@ -1,4 +1,4 @@
-# islamic.tcyr — ports rust-old/src/islamic.rs #[cfg(test)] tests (non-serde).
+# islamic.tcyr — ports Rust 2.0.0 src/islamic.rs #[cfg(test)] tests (non-serde).
 include "src/error.cyr"
 include "src/util.cyr"
 include "src/f64_util.cyr"

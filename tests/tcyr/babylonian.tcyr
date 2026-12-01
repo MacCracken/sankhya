@@ -1,5 +1,5 @@
 # babylonian.tcyr — integration suite for src/babylonian.cyr.
-# Ports every non-serde #[cfg(test)] test from rust-old/src/babylonian.rs
+# Ports every non-serde #[cfg(test)] test from Rust 2.0.0 src/babylonian.rs
 # (unconditional + varna-gated cuneiform tests). Run:
 #   cyrius build tests/tcyr/babylonian.tcyr build/_v_babylonian && ./build/_v_babylonian
 include "src/error.cyr"

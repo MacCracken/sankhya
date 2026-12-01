@@ -19,10 +19,13 @@ cyrius distlib                                 # rebuild dist/sankhya.cyr for co
 - `src/lib.cyr` — the aggregator. The **only** src file carrying `include` lines; its order
   is the dependency order and drives `cyrius distlib`.
 - `src/main.cyr` — minimal smoke test only. It does *not* include the library.
-- `tests/tcyr/*.tcyr` — test suites (one per module, plus `integration` and `adversarial`).
+- `tests/tcyr/*.tcyr` — the 35 test suites: one per module and one per serial module, plus
+  `integration`, `adversarial`, `serial_malformed`, `lazy_init` and `usage_examples`.
+- `tests/foundation.tcyr` — foundation checks; `tests/sankhya.fcyr` — the fuzz harness.
 - `tests/sankhya.bcyr` — benchmarks.
 - `dist/sankhya.cyr` — the bundle consumers include.
-- `rust-old/` — the original Rust source, preserved as the parity oracle. **Do not modify.**
+- The Rust 2.0.0 source is not in the tree. It is in git at the `2.0.0` tag:
+  `git show 2.0.0:src/<module>.rs`.
 
 ## Using sankhya as a consumer
 
@@ -41,7 +44,9 @@ Then call the library directly — see [`usage.md`](usage.md) for worked example
 1. Add or edit the relevant `src/<module>.cyr`. Keep it **self-contained** — no `include`
    lines (the distlib bundler strips them); stdlib and deps resolve from `[deps]`.
 2. Register it in `src/lib.cyr` (dependency order) and in `cyrius.cyml` `[lib].modules`.
-3. Cross-check parity against `rust-old/` — that is the correctness bar.
+3. Cite the primary source for every formula and constant. Where the behaviour came from the
+   Rust crate, it must still match `git show 2.0.0:src/<module>.rs`, except where an ADR says
+   otherwise (ADR-007 to ADR-011).
 4. Add assertions to `tests/tcyr/<module>.tcyr` (and `serial_<module>.tcyr` if the type is
    serializable), then run `cyrius test tests/tcyr`.
 5. Add a benchmark to `tests/sankhya.bcyr` for any new hot path and run

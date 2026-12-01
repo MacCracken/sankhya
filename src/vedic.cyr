@@ -1,12 +1,25 @@
 # vedic.cyr — Vedic / Indian mathematics.
 #
-# Ported from rust-old/src/vedic.rs (full parity):
+# Ported from Rust 2.0.0 src/vedic.rs (full parity):
 #   - Nikhilam-Sutra multiplication (product + step-by-step demonstrator)
 #   - Sulba Sutra geometry (rectangle diagonal via Pythagoras; Baudhayana's
 #     577/408 sqrt(2) approximation)
 #   - Katapayadi consonant<->digit encode/decode
 #   - Meru Prastara (Pingala's / Pascal's triangle)
 #   - Devanagari-script Katapayadi + numeral rendering (via varna — always-on).
+#
+# Historical context (Rust 2.0.0 module docs):
+#   Indian mathematics has a rich history stretching back to the Vedic period
+#   (c. 1500-500 BCE). The Sulba Sutras contain the earliest known statement of
+#   the Pythagorean theorem (Baudhayana, 8th century BCE), centuries before
+#   Pythagoras. Pingala (c. 2nd century BCE) described the binomial
+#   coefficients (Meru Prastara) some 1800 years before Pascal.
+#
+# Sources cited in the Rust item docs:
+#   - Baudhayana Sulba Sutra (c. 800 BCE): the rectangle-diagonal rule and the
+#     577/408 approximation of sqrt(2)
+#   - Pingala, Chandahshastra (c. 2nd century BCE, Sanskrit prosody): Meru
+#     Prastara
 #
 # Self-contained: no include lines (the distlib bundler strips them; stdlib +
 # varna symbols are resolved from the consumer's [deps]).
@@ -21,6 +34,10 @@
 
 # ---------------------------------------------------------------------------
 # Vedic multiplication (Nikhilam Sutra)
+# The Nikhilam Sutra ("all from 9, last from 10"), for numbers near a base B (a
+# power of 10): complements da = B - a, db = B - b; cross-subtract a - db (or
+# equivalently b - da); multiply the complements da * db; the product is
+# cross * B + da * db. Most efficient for numbers near a power of 10.
 # ---------------------------------------------------------------------------
 
 # Multiply a and b. The Nikhilam method is pedagogical; the product itself is
@@ -112,6 +129,11 @@ fn vedic_multiply_nikhilam(a, b) {
 
 # ---------------------------------------------------------------------------
 # Sulba Sutra geometry
+# Baudhayana: "The diagonal of a rectangle produces both areas which the two
+# sides of the rectangle produce separately." This is the earliest known
+# statement of the Pythagorean theorem, predating Pythagoras (c. 570-495 BCE)
+# by several centuries. His sqrt(2) = 577/408 = 1.41421568... is accurate to 5
+# decimal places, a result obtained over 2800 years ago.
 # ---------------------------------------------------------------------------
 
 # Diagonal of a rectangle: sqrt(a*a + b*b) (Baudhayana Sulba Sutra). f64 args.
@@ -134,6 +156,12 @@ fn sulba_sqrt2() {
 
 # ---------------------------------------------------------------------------
 # Katapayadi number encoding
+# The Katapayadi system (also called Paralpperu) maps Sanskrit consonants to
+# digits 0-9; it was used to encode numerical values in verse form. This is a
+# simplified romanized consonant encoding: ka=1, kha=2, ga=3, gha=4, nga=5,
+# ca=6, cha=7, ja=8, jha=9, nya=0 (and similarly for other consonant groups).
+# Numbers are written least significant digit first, following the
+# traditional convention where the first letter gives the units digit.
 # ---------------------------------------------------------------------------
 
 # Romanized ka-varga/ca-varga consonant for digit 0-9.
@@ -242,6 +270,10 @@ fn katapayadi_decode(s) {
 
 # ---------------------------------------------------------------------------
 # Meru Prastara (Pingala's triangle / Pascal's triangle)
+# The earliest known description of Pascal's triangle. Pingala (c. 2nd century
+# BCE) described the construction in his work on Sanskrit prosody, the
+# Chandahshastra, some 1800 years before Blaise Pascal. Row n gives the
+# binomial coefficients C(n, k).
 # ---------------------------------------------------------------------------
 
 # Build rows 0..rows of Pingala's triangle. Returns Ok(vec of vec<i64>) or an
@@ -289,6 +321,8 @@ fn meru_prastara(rows) {
 
 # ---------------------------------------------------------------------------
 # Devanagari Katapayadi encoding + numerals (via varna — always-on parity)
+# Each digit maps to a Devanagari consonant from the ka-varga and ca-varga
+# groups: क=1, ख=2, ग=3, घ=4, ङ=5, च=6, छ=7, ज=8, झ=9, ञ=0.
 # ---------------------------------------------------------------------------
 
 # Bare IAST consonant for digit 0-9 (ञ->"ñ", क->"k", ख->"kh", ... ङ->"ṅ"),

@@ -1,7 +1,7 @@
 # serial_aztec.cyr — JSON (de)serialization for the aztec module, matching
 # Rust serde_json EXACTLY for full round-trip parity.
 #
-# Types (from rust-old/src/aztec.rs, all #[derive(Serialize, Deserialize)]):
+# Types (from Rust 2.0.0 src/aztec.rs, all #[derive(Serialize, Deserialize)]):
 #   TonalpohualliSign  — unit enum → serde emits the variant-name string.
 #   Tonalpohualli      — { number: u8, sign: TonalpohualliSign }.
 #   XiuhpohuallMonth   — unit enum → serde emits the variant-name string.

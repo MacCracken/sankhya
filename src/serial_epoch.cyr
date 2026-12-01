@@ -1,7 +1,7 @@
 # serial_epoch.cyr — JSON (de)serialization for the epoch module, the sankhya
 # "Rosetta Stone" capstone, matching Rust serde_json for full round-trip parity.
 #
-# Serde types in rust-old/src/epoch.rs (all #[derive(Serialize, Deserialize)]):
+# Serde types in Rust 2.0.0 src/epoch.rs (all #[derive(Serialize, Deserialize)]):
 #   PrecessionalAge  — unit enum   → serde emits the bare variant-name string.
 #   Civilization     — unit enum   → bare variant-name string.
 #   CycleName        — unit enum   → bare variant-name string.

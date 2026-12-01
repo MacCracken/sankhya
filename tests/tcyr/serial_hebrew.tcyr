@@ -1,5 +1,5 @@
 # serial_hebrew.tcyr — round-trip serde parity tests for the hebrew module.
-# Ports the hebrew serde round-trip coverage (rust-old/src/hebrew.rs
+# Ports the hebrew serde round-trip coverage (Rust 2.0.0 src/hebrew.rs
 # serde_roundtrip): build HebrewDate / HebrewMonth values, emit JSON, assert it
 # matches serde_json's format (Rust field names, month enum as bare variant-name
 # string, integers bare), then parse it back and assert field-by-field equality.

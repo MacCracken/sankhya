@@ -5,6 +5,21 @@
 # isopsephy (encode/decode, via varna), and an Antikythera-mechanism gear-ratio
 # catalog.
 #
+# Historical context (Rust 2.0.0 module docs):
+#   Greek mathematics (c. 600 BCE - 300 CE) emphasized deductive proof and
+#   geometric construction. Euclid's Elements (c. 300 BCE) systematized number
+#   theory and geometry. Eratosthenes' prime sieve and Archimedes' polygon
+#   method for approximating pi are still taught today. The Antikythera
+#   mechanism (c. 150-100 BCE) is the earliest known analog computer, using
+#   bronze gears to predict astronomical positions.
+#
+# Sources cited in the Rust item docs:
+#   - Euclid, Elements (c. 300 BCE): Book VI, Proposition 30 ("extreme and mean
+#     ratio"); Book VII, Propositions 1-2 (the GCD algorithm)
+#   - Eratosthenes of Cyrene (c. 276-194 BCE): the prime sieve
+#   - Archimedes (c. 287-212 BCE): polygon bounds on pi
+#   - The Antikythera mechanism (c. 150-100 BCE): gear tooth counts
+#
 # Self-contained: no include lines. stdlib (str/vec/math/result/sakshi),
 # varna (numerals_*), and sibling src modules (error/util/f64_util) are resolved
 # by the build tool / distlib bundler.
@@ -26,6 +41,7 @@
 
 # PHI = (1 + sqrt(5)) / 2 = 1.618033988749895 (Euclid's "extreme and mean
 # ratio"). Parsed once, lazily, into a global.
+# Known to the ancient Greeks through the geometry of the regular pentagon.
 var _greek_phi = 0;
 var _greek_phi_done = 0;
 
@@ -65,6 +81,8 @@ fn fibonacci_ratio(n) {
 
 # ---------------------------------------------------------------------------
 # Sieve of Eratosthenes
+# Eratosthenes of Cyrene (c. 276-194 BCE) devised this algorithm: it works by
+# iteratively marking the multiples of each prime, starting from 2.
 # ---------------------------------------------------------------------------
 
 # Primes <= limit. Empty vec if limit < 2. Uses a byte flag buffer (1 = prime).
@@ -116,6 +134,8 @@ fn sieve(limit) {
 
 # ---------------------------------------------------------------------------
 # Euclidean algorithm (renamed to avoid the math-stdlib gcd/lcm)
+# From Euclid's Elements, Book VII, Propositions 1-2 (c. 300 BCE): one of the
+# oldest known algorithms still in active use.
 # ---------------------------------------------------------------------------
 
 # Greatest common divisor via Euclid's algorithm. Returns 0 if both are 0.
@@ -151,6 +171,10 @@ fn greek_lcm(a, b) {
 
 # ---------------------------------------------------------------------------
 # Archimedes' pi approximation (method of exhaustion)
+# Archimedes (c. 287-212 BCE) bounded pi by the perimeters of regular polygons
+# inscribed in and circumscribed around a circle. Starting with a hexagon and
+# repeatedly doubling the number of sides, he obtained
+# 3 + 10/71 < pi < 3 + 1/7 (3.14084... < pi < 3.14285...).
 # ---------------------------------------------------------------------------
 
 # Bound pi from a hexagon by repeatedly doubling the side count. Returns the
@@ -175,6 +199,14 @@ fn archimedes_pi(iterations) {
 
 # ---------------------------------------------------------------------------
 # Greek isopsephy (alphabetic numeral values) — via varna
+# Isopsephy (Greek ἰσοψηφία, "equal pebbles") assigns numeric values to Greek
+# letters and sums them for a word or phrase. It was widely used in antiquity
+# for numerology, word games and even cryptographic identification (the
+# "number of the beast" in Revelation is often read as isopsephy). Values:
+# α=1, β=2, ... θ=9, ι=10, κ=20, ... π=80, ρ=100, σ=200, ... ω=800. The
+# alphabetic numeral system writes 1-800 with the 24 letters of the alphabet
+# (archaic letters for 6, 90 and 900 complete the full system), additively:
+# 358 = τ (300) + ν (50) + η (8) = τνη.
 # ---------------------------------------------------------------------------
 
 # Descending letter values usable for greedy decomposition. Deliberately OMITS
@@ -276,6 +308,11 @@ fn to_greek_numeral(n) {
 
 # ---------------------------------------------------------------------------
 # Antikythera mechanism
+# The Antikythera mechanism (c. 150-100 BCE) is an ancient Greek analog
+# computer found in a shipwreck off the island of Antikythera. It used a system
+# of at least 30 bronze gears to predict solar and lunar positions, lunar
+# phases, eclipses (Saros and Exeligmos cycles) and the dates of the Olympic
+# games.
 # ---------------------------------------------------------------------------
 
 # AntikytheraCycle record: name(Str) period_years(Str) gear_teeth(i64) desc(Str)

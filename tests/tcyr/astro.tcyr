@@ -1,4 +1,4 @@
-# astro.tcyr — ports every non-serde #[cfg(test)] test from rust-old/src/astro.rs.
+# astro.tcyr — ports every non-serde #[cfg(test)] test from Rust 2.0.0 src/astro.rs.
 # Serde round-trip tests are skipped (JSON is a later serial.cyr module).
 # Build:  cyrius build tests/tcyr/astro.tcyr build/_v_astro
 # Run:    ./build/_v_astro

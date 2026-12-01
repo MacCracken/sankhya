@@ -6,6 +6,22 @@
 #
 # Astronomical year numbering: year 0 = 1 BCE, year -1 = 2 BCE, etc.
 #
+# Historical context (Rust 2.0.0 module docs):
+#   The Gregorian calendar was introduced by Pope Gregory XIII in October 1582
+#   to correct the Julian calendar's accumulated drift (~10 days by the 16th
+#   century). It refined the leap year rule: divisible by 4, except centuries
+#   not divisible by 400. This keeps the calendar synchronized with the vernal
+#   equinox to within 1 day per 3,236 years. The proleptic calendar used here
+#   extends the Gregorian rules backward before 1582 for computational
+#   uniformity.
+#
+# Sources:
+#   - Dershowitz & Reingold, Calendrical Calculations (4th ed., Cambridge
+#     University Press, 2018)
+#   - Richards, Mapping Time (Oxford, 1998): JDN -> date
+#   - Meeus, Astronomical Algorithms (2nd ed., 1998), ch. 7: date -> JDN
+#     (midnight JDN, ending in .5)
+#
 # SELF-CONTAINED: no include lines (the distlib bundler strips them; stdlib +
 # error/util/f64_util/logging symbols resolve from the consumer's bundle).
 
@@ -35,18 +51,18 @@ fn gregorian_init() {
 # ---------------------------------------------------------------------------
 
 enum GregorianMonth {
-    GM_JANUARY;
-    GM_FEBRUARY;
-    GM_MARCH;
-    GM_APRIL;
-    GM_MAY;
-    GM_JUNE;
-    GM_JULY;
-    GM_AUGUST;
-    GM_SEPTEMBER;
-    GM_OCTOBER;
-    GM_NOVEMBER;
-    GM_DECEMBER;
+    GM_JANUARY;    # month 1, 31 days
+    GM_FEBRUARY;   # month 2, 28 days, 29 in leap years
+    GM_MARCH;      # month 3, 31 days
+    GM_APRIL;      # month 4, 30 days
+    GM_MAY;        # month 5, 31 days
+    GM_JUNE;       # month 6, 30 days
+    GM_JULY;       # month 7, 31 days
+    GM_AUGUST;     # month 8, 31 days
+    GM_SEPTEMBER;  # month 9, 30 days
+    GM_OCTOBER;    # month 10, 31 days
+    GM_NOVEMBER;   # month 11, 30 days
+    GM_DECEMBER;   # month 12, 31 days
 }
 
 # Days in each month of a common (non-leap) Gregorian year, by 0-based index.
@@ -173,6 +189,7 @@ fn gregorian_date_to_str(p) {
 
 # ---------------------------------------------------------------------------
 # Leap year
+# Examples: 2000 (leap), 1900 (not), 2024 (leap), 1600 (leap).
 # ---------------------------------------------------------------------------
 
 # Leap iff (year%4==0) && (year%100!=0 || year%400==0). The rule is symmetric

@@ -1,7 +1,7 @@
 # serial_vedic.cyr — JSON (de)serialization for the vedic module, full serde
 # round-trip parity with Rust serde_json.
 #
-# IMPORTANT PARITY NOTE: rust-old/src/vedic.rs derives Serialize/Deserialize on
+# IMPORTANT PARITY NOTE: Rust 2.0.0 src/vedic.rs derives Serialize/Deserialize on
 # NO type — it declares no structs and no enums. Its only compound values are
 # plain return payloads:
 #   * vedic_multiply_nikhilam -> Result<(u64,u64,u64,u64,u64)>   (a 5-tuple)

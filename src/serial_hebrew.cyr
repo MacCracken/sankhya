@@ -1,7 +1,7 @@
 # serial_hebrew.cyr — JSON (de)serialization for the hebrew module, for full
 # serde round-trip parity with Rust's derived Serialize + Deserialize.
 #
-# Rust serde emits (see rust-old/src/hebrew.rs):
+# Rust serde emits (see Rust 2.0.0 src/hebrew.rs):
 #   HebrewMonth  → the bare variant-name string, e.g. "Nisan" (unit variants,
 #                  external tagging). NOTE the serde identifier has NO spaces:
 #                  Adar I / Adar II Display as "Adar I"/"Adar II" but serialize

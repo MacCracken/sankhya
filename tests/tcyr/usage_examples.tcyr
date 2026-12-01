@@ -101,6 +101,107 @@ fn ex_roman() {
     return 0;
 }
 
+# Egyptian: unit fractions, doubling multiplication and division, decans, Sothic cycle.
+fn ex_egyptian() {
+    var f_t, f_v = decompose(3, 7);          # Ok(vec [3, 11, 231]): 3/7 = 1/3 + 1/11 + 1/231
+    var g_t, g_v = decompose(5, 11);         # Ok(vec [3, 9, 99])
+    var prod = egyptian_multiply(12, 13);    # 156, by doubling
+    var d_t, d_v = egyptian_divide(10, 3);   # Ok(EgyDiv): egydiv_quotient 3, egydiv_fractions [3]
+    var sirius = sopdet();                   # Decan record: decan_number 20, "Sopdet"
+    var drift = sothic_drift(100);           # f64 25.0 days after 100 years
+    var pos = sothic_position(J2000_JDN);    # SothicPos: cycle 1, year 400, drift 100.0 days
+    var f = result_unwrap(f_t, f_v);
+    assert_eq(vec_len(f), 3, "usage: 3/7 has 3 unit fractions");
+    assert_eq(vec_get(f, 2), 231, "usage: 3/7 last term 1/231");
+    var g = result_unwrap(g_t, g_v);
+    assert_eq(vec_get(g, 0) * 10000 + vec_get(g, 1) * 100 + vec_get(g, 2), 30999, "usage: 5/11 = 1/3+1/9+1/99");
+    assert_eq(prod, 156, "usage: 12 x 13 = 156");
+    var dv = result_unwrap(d_t, d_v);
+    assert_eq(egydiv_quotient(dv), 3, "usage: 10 / 3 quotient 3");
+    assert_eq(vec_get(egydiv_fractions(dv), 0), 3, "usage: 10 / 3 remainder 1/3");
+    assert_eq(decan_number(sirius), 20, "usage: Sopdet is decan 20");
+    ok(f64_eq(drift, f64_from(25)), "usage: 100 years drift 25 days");
+    assert_eq(sothicpos_cycle(pos) * 1000 + sothicpos_year(pos), 1400, "usage: J2000 Sothic cycle 1 year 400");
+    ok(f64_eq(sothicpos_drift(pos), f64_from(100)), "usage: J2000 Sothic drift 100 days");
+    return 0;
+}
+
+# Vedic: Sulba Sutra, Nikhilam, Katapayadi, Meru Prastara.
+fn ex_vedic() {
+    var s2 = sulba_sqrt2();                  # f64 ~ 1.4142156862745 (Baudhayana's 577/408)
+    var diag = sulba_diagonal(f64_from(3), f64_from(4));   # f64 5.0
+    var n_t, n_v = vedic_multiply_nikhilam(97, 96);
+    var steps = result_unwrap(n_t, n_v);     # nk_base 100, nk_da 3, nk_db 4, nk_cross 93
+    var p = nk_product(steps);               # 9312
+    var enc = katapayadi_encode(314);        # "gha-ka-ga" (digits written in reverse)
+    var k_t, k_v = katapayadi_decode(enc);   # Ok(314)
+    var m_t, m_v = meru_prastara(6);         # Ok(6 rows); the last is [1, 5, 10, 10, 5, 1]
+    ok(f64_approx_eq(s2, f64_div(f64_from(577), f64_from(408)), f64_parse("0.000000000001")), "usage: sulba sqrt2");
+    ok(f64_eq(diag, f64_from(5)), "usage: 3-4-5 diagonal");
+    assert_eq(nk_base(steps) * 1000 + nk_da(steps) * 10 + nk_db(steps), 100034, "usage: nikhilam base, complements");
+    assert_eq(nk_cross(steps), 93, "usage: nikhilam cross 93");
+    assert_eq(p, 9312, "usage: 97 x 96 = 9312");
+    ok(str_eq_cstr(enc, "gha-ka-ga"), "usage: katapayadi 314");
+    assert_eq(result_unwrap(k_t, k_v), 314, "usage: katapayadi round trip");
+    var rows = result_unwrap(m_t, m_v);
+    assert_eq(vec_len(rows), 6, "usage: 6 Meru rows");
+    assert_eq(vec_get(vec_get(rows, 5), 2), 10, "usage: Meru row 6 middle 10");
+    return 0;
+}
+
+# Chinese: remainder theorem, rod numerals, magic squares.
+fn ex_chinese() {
+    # Sun Tzu's problem: x = 2 (mod 3), x = 3 (mod 5), x = 2 (mod 7)
+    var pairs = vec_new();
+    vec_push(pairs, crt_pair(2, 3));
+    vec_push(pairs, crt_pair(3, 5));
+    vec_push(pairs, crt_pair(2, 7));
+    var x = 0;
+    var found = chinese_remainder(pairs, &x);   # 1, and x = 23
+    var a = rod_numeral_new(42);
+    var b = rod_numeral_new(17);
+    var sum = rod_value(rod_add(a, b));         # 59; rod_numeral_to_str renders the rods
+    var lo_shu = magic_square(3);               # rows [2,7,6] [9,5,1] [4,3,8]
+    var magic = is_magic_square(lo_shu);        # 1 (every line sums to 15)
+    var sq5 = magic_square(5);                  # Siamese method, magic constant 65
+    assert_eq(found, 1, "usage: CRT solvable");
+    assert_eq(x, 23, "usage: Sun Tzu x = 23");
+    assert_eq(sum, 59, "usage: 42 + 17 rods");
+    ok(str_len(rod_numeral_to_str(a)) > 0, "usage: rod_numeral_to_str");
+    var top = vec_get(lo_shu, 0);
+    assert_eq(vec_get(top, 0) * 100 + vec_get(top, 1) * 10 + vec_get(top, 2), 276, "usage: Lo Shu top row 2 7 6");
+    assert_eq(magic, 1, "usage: Lo Shu is magic");
+    var r0 = vec_get(sq5, 0);
+    var row_sum = vec_get(r0, 0) + vec_get(r0, 1) + vec_get(r0, 2) + vec_get(r0, 3) + vec_get(r0, 4);
+    assert_eq(row_sum, 65, "usage: 5x5 constant 65");
+    return 0;
+}
+
+# Islamic: al-Khwarizmi, completion of the square, Khayyam's cubics, Hijri dates.
+fn ex_islamic() {
+    var q_t, q_v = solve_al_jabr(f64_from(1), f64_from(10), f64_from(0 - 39));
+    var sol = result_unwrap(q_t, q_v);       # x^2 + 10x = 39: ALJ_SQUARES_AND_ROOTS_EQUAL_NUMBER
+    var roots = aljabr_sol_roots(sol);       # [3.0]
+    var c_t, c_v = complete_the_square(f64_from(10), f64_from(39));
+    var sq = result_unwrap(c_t, c_v);        # csq_x 3.0, csq_area 64.0
+    var k_t, k_v = classify_khayyam_cubic(f64_from(1), f64_from(0), f64_from(6), f64_from(0 - 20));
+    var kh = result_unwrap(k_t, k_v);        # x^3 + 6x = 20: KCT_CUBE_AND_THING_EQUAL_NUMBER, root 2
+    var epoch = jdn_to_hijri(HIJRI_EPOCH_JDN);              # "1 Muharram 1 AH"
+    var day = jdn_to_hijri(f64_parse("2460767.5"));         # "3 Shawwal 1446 AH"
+    var leap = hijri_is_leap(hijri_date_year(day));         # 0
+    assert_eq(aljabr_sol_form(sol), ALJ_SQUARES_AND_ROOTS_EQUAL_NUMBER, "usage: al-jabr form");
+    assert_eq(vec_len(roots), 1, "usage: one positive root");
+    ok(f64_eq(vec_get(roots, 0), f64_from(3)), "usage: x = 3");
+    ok(f64_eq(csq_x(sq), f64_from(3)), "usage: completed square x = 3");
+    ok(f64_eq(csq_area(sq), f64_from(64)), "usage: completed square area 64");
+    assert_eq(khres_type(kh), KCT_CUBE_AND_THING_EQUAL_NUMBER, "usage: Khayyam type");
+    ok(f64_approx_eq(vec_get(khres_roots(kh), 0), f64_from(2), f64_parse("0.000000001")), "usage: Khayyam root 2");
+    ok(str_eq_cstr(hijri_date_to_str(epoch), "1 Muharram 1 AH"), "usage: Hijri epoch");
+    ok(str_eq_cstr(hijri_date_to_str(day), "3 Shawwal 1446 AH"), "usage: JDN 2460767.5 Hijri");
+    assert_eq(leap, 0, "usage: 1446 AH not leap");
+    return 0;
+}
+
 # Cross-calendar convert() and the epoch helpers.
 fn ex_convert() {
     # Gregorian 2012-12-21 -> all systems (months are 0-based enum codes: GM_DECEMBER)
@@ -125,6 +226,10 @@ fn ex_convert() {
     assert_eq(ap_age(pos), PA_PISCES, "usage: J2000 is Pisces");
     var sages = seven_sages();               # vec of the six Seven Sages traditions
     assert_eq(vec_len(sages), 6, "usage: six traditions");
+    var saros = cycle_period(CN_SAROS);      # f64 ~ 6585.32 days
+    var metonic = cycle_period(CN_METONIC);  # f64 6939.75 days (19 Julian years)
+    ok(f64_approx_eq(saros, f64_parse("6585.32"), f64_parse("0.01")), "usage: Saros period");
+    ok(f64_eq(metonic, f64_parse("6939.75")), "usage: Metonic period");
     return 0;
 }
 
@@ -151,6 +256,10 @@ fn main() {
     ex_babylonian();
     ex_greek();
     ex_roman();
+    ex_egyptian();
+    ex_vedic();
+    ex_chinese();
+    ex_islamic();
     ex_convert();
     ex_json();
     return assert_summary();

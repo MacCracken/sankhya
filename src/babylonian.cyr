@@ -1,10 +1,24 @@
-# babylonian.cyr — Babylonian mathematics (port of rust-old/src/babylonian.rs).
+# babylonian.cyr — Babylonian mathematics (port of Rust 2.0.0 src/babylonian.rs).
 #
 # Sexagesimal (base-60) number system, Babylonian cuneiform numeral
 # decomposition (via varna), the Saros eclipse cycle, a simplified 354-day
 # Babylonian lunisolar calendar (Seleucid Era) with JDN<->date conversion,
 # reciprocal tables of regular numbers, the 15 Plimpton 322 Pythagorean
 # triples, and Heron's iterative square-root method.
+#
+# Historical context (Rust 2.0.0 module docs):
+#   The Babylonians (c. 2000-300 BCE) developed one of the earliest positional
+#   number systems, using base 60. It survives today in our 60-minute hours and
+#   360-degree circles. They compiled extensive mathematical tables on clay
+#   tablets, including the famous Plimpton 322 tablet of Pythagorean triples,
+#   predating Pythagoras by over a millennium.
+#
+# Sources cited in the Rust item docs:
+#   - "Saros Canon" tablets found at Babylon (c. 500 BCE): the 223-month
+#     eclipse cycle
+#   - System B lunar theory: the 29.530594-day mean synodic month
+#   - Plimpton 322 (c. 1800 BCE): 15 Pythagorean triples
+#   - YBC 7289 (c. 1700 BCE): sqrt(2) accurate to 6 decimal places
 #
 # Self-contained (NO include lines): stdlib + varna are auto-resolved by the
 # build tool. Depends (in link order) on error.cyr, util.cyr, f64_util.cyr.
@@ -21,10 +35,17 @@
 # ---------------------------------------------------------------------------
 
 # SAROS_DAYS: 6585.3211 — Saros eclipse cycle length in days (223 synodic months).
+# The Babylonians found that eclipses repeat after 223 synodic months (6585 days,
+# 7 hours, 43 minutes), as recorded on the "Saros Canon" tablets found at
+# Babylon, dating to around 500 BCE.
 var SAROS_DAYS = 0;
 # SYNODIC_MONTH_DAYS: 29.530594 — Babylonian System B mean synodic month.
+# Determined from centuries of eclipse records; within 0.5 seconds of the
+# modern value (29.530589 days).
 var SYNODIC_MONTH_DAYS = 0;
 # BABYLONIAN_EPOCH_JDN: 1607738.5 — JDN of 1 Nisannu, Year 1 SE (April 3, 311 BCE Julian).
+# The Seleucid Era is the most precisely datable Babylonian chronological
+# reference, used on cuneiform tablets from the late period.
 var BABYLONIAN_EPOCH_JDN = 0;
 
 # Days in a standard 12-month year (6*30 + 6*29). Integer-literal global (no init cost).
@@ -49,19 +70,22 @@ fn babylonian_init() {
 # ---------------------------------------------------------------------------
 
 # The 12 months of the lunisolar calendar. Enum value == month index (0-11).
+# The calendar began in spring (Nisannu = March/April). An intercalary 13th
+# month (Addaru II or Ululu II) was added ~7 times per 19 years following the
+# Metonic cycle, regulated from 499 BCE onward (not modelled here).
 enum BabylonianMonth {
-    BM_NISANNU;
-    BM_AYARU;
-    BM_SIMANU;
-    BM_DUMUZU;
-    BM_ABU;
-    BM_ULULU;
-    BM_TASHRITU;
-    BM_ARAHSAMNA;
-    BM_KISLIMU;
-    BM_TEBETU;
-    BM_SHABATU;
-    BM_ADDARU;
+    BM_NISANNU;    # Month I (March/April), New Year
+    BM_AYARU;      # Month II
+    BM_SIMANU;     # Month III
+    BM_DUMUZU;     # Month IV
+    BM_ABU;        # Month V
+    BM_ULULU;      # Month VI
+    BM_TASHRITU;   # Month VII, autumn equinox festival
+    BM_ARAHSAMNA;  # Month VIII
+    BM_KISLIMU;    # Month IX
+    BM_TEBETU;     # Month X
+    BM_SHABATU;    # Month XI
+    BM_ADDARU;     # Month XII
 }
 
 # Lazy-singleton vec of month names. Serde identifier == Display string here
@@ -109,6 +133,8 @@ fn babmonth_display(i) { return sk_name_at(all_babmonth_names(), i); }
 # Babylonian month-length table (alternating 30/29, private const in Rust)
 # ---------------------------------------------------------------------------
 
+# Odd months (I, III, V, VII, IX, XI) have 30 days; even months (II, IV, VI,
+# VIII, X, XII) have 29: 6 x 30 + 6 x 29 = 354 days.
 var babmonthdays_vec = 0;
 var babmonthdays_done = 0;
 
@@ -215,6 +241,9 @@ fn from_sexagesimal(digits) {
 # BabylonianNumeral: a single sexagesimal digit 0-59 as { tens, units }.
 # ---------------------------------------------------------------------------
 
+# Babylonian cuneiform used two symbols: a vertical wedge (units, 1-9) and a
+# corner wedge (tens, 10-50). Each digit 0-59 is composed of some number of
+# tens and units wedges.
 enum BabNumOff { BN_TENS = 0; BN_UNITS = 8; BN_SIZE = 16; }
 
 # Construct a BabylonianNumeral record {tens: ten-wedges 0-5, units: unit-wedges 0-9}.
@@ -272,6 +301,9 @@ fn saros_cycle(eclipse_jdn) {
 # Babylonian lunar calendar
 # ---------------------------------------------------------------------------
 
+# A simplified model with alternating 30/29-day months: the historical calendar
+# relied on direct observation of the new crescent moon. Intercalary months are
+# not modelled.
 enum BabDateOff { BD_YEAR = 0; BD_MONTH = 8; BD_DAY = 16; BD_SIZE = 24; }
 
 # Construct a BabylonianDate record {year (Seleucid Era, 311 BCE = year 1), month
@@ -405,6 +437,9 @@ fn babmonth_to_str(i) { return babmonth_name(i); }
 # Modelled as a vec of { key, digits-vec } records, inserted key-ascending.
 # ---------------------------------------------------------------------------
 
+# A "regular number" in base 60 is one whose only prime factors are 2, 3 and 5
+# (the prime factors of 60); these have finite sexagesimal reciprocals. For
+# example 2 -> [30] (30/60 = 1/2), 3 -> [20] (1/3), 4 -> [15] (1/4).
 enum RecipOff { RC_KEY = 0; RC_DIGITS = 8; RC_SIZE = 16; }
 
 # Construct a reciprocal-table entry {key: regular number n, digits: vec of base-60 fraction
@@ -485,6 +520,11 @@ fn reciprocal_lookup(table, key) {
 # Plimpton 322 Pythagorean triples
 # ---------------------------------------------------------------------------
 
+# Plimpton 322 is a Babylonian clay tablet (c. 1800 BCE) containing a table of
+# Pythagorean triples. The tablet lists the short side, the diagonal
+# (hypotenuse) and a ratio column; rows run in the tablet's order (decreasing
+# angle). Each row is p^2 - q^2, 2pq, p^2 + q^2 for appropriate p, q; row 11,
+# (45, 60, 75), is 15 times the p = 2, q = 1 triple.
 enum TripleOff { TR_A = 0; TR_B = 8; TR_C = 16; TR_SIZE = 24; }
 
 # Construct a Pythagorean triple record {a, b, c} with a^2 + b^2 = c^2 (not checked).
@@ -533,6 +573,8 @@ fn generate_plimpton_triples() {
 
 # ---------------------------------------------------------------------------
 # Babylonian square root (Heron's method)
+# Known to the Babylonians as early as 1700 BCE: the YBC 7289 tablet shows
+# sqrt(2) accurate to 6 decimal places.
 # ---------------------------------------------------------------------------
 
 # Heron iteration x = (x + n/x) / 2, `iterations` times.
@@ -575,6 +617,10 @@ fn babylonian_sqrt(n, iterations) {
 
 # ---------------------------------------------------------------------------
 # Cuneiform display (via varna numerals)
+# varna's Babylonian cuneiform numerals: 𒐕 (diš) for units 1-9, 𒌋/𒌋𒌋/𒌍 for
+# tens 10/20/30; digits above 30 compose additively. Zero renders as a space:
+# the Babylonians had no zero symbol in early periods. Digits of a full number
+# are separated by a middle dot, the modern convention for sexagesimal.
 # ---------------------------------------------------------------------------
 
 # The available tens symbols, highest first: 30, 20, 10.

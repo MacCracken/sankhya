@@ -1,4 +1,4 @@
-# gregorian.tcyr — port of the #[cfg(test)] suite in rust-old/src/gregorian.rs.
+# gregorian.tcyr — port of the #[cfg(test)] suite in Rust 2.0.0 src/gregorian.rs.
 # Run: cyrius build tests/tcyr/gregorian.tcyr build/_v_gregorian && ./build/_v_gregorian
 # Every non-serde Rust test is ported (serde_roundtrip is skipped — JSON is a
 # later serial.cyr wave).

@@ -41,6 +41,18 @@ fn main() {
     var bad_t, bad_v = sk_fail(SKE_OVERFLOW, str_from("boom"));
     assert_eq(sk_result_code(bad_t, bad_v), SKE_OVERFLOW, "sk_fail->code");
 
+    # --- f64_round_half_away is Rust's f64::round (halves away from zero) ---
+    var half = f64_div(f64_from(1), f64_from(2));
+    assert_eq(f64_to(f64_round_half_away(half)), 1, "round 0.5 = 1");
+    assert_eq(f64_to(f64_round_half_away(f64_parse("1.5"))), 2, "round 1.5 = 2");
+    assert_eq(f64_to(f64_round_half_away(f64_parse("2.5"))), 3, "round 2.5 = 3 (f64_round gives 2)");
+    assert_eq(f64_to(f64_round_half_away(f64_parse("2024.5"))), 2025, "round 2024.5 = 2025");
+    assert_eq(f64_to(f64_round_half_away(f64_parse("-2.5"))), 0 - 3, "round -2.5 = -3");
+    assert_eq(f64_to(f64_round_half_away(f64_parse("2.4999999999999996"))), 2, "round just below 2.5 = 2");
+    assert_eq(f64_to(f64_round_half_away(f64_parse("-0.4"))), 0, "round -0.4 = 0");
+    ok(f64_is_nan(f64_round_half_away(nan)), "round NaN = NaN");
+    ok(f64_is_inf(f64_round_half_away(inf)), "round Inf = Inf");
+
     # --- shared astro constants initialize ---
     assert_eq(f64_to(J2000_JDN), 2451545, "J2000_JDN=2451545.0");
     assert_eq(f64_to(JULIAN_YEAR_DAYS), 365, "JULIAN_YEAR_DAYS~365.25");

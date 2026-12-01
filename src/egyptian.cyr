@@ -1,12 +1,26 @@
 # egyptian.cyr — Ancient Egyptian mathematics and stellar astronomy.
 #
-# Ported from rust-old/src/egyptian.rs (full parity, v3.0.0):
+# Ported from Rust 2.0.0 src/egyptian.rs (full parity, v3.0.0):
 #   - greedy (Fibonacci-Sylvester) unit-fraction decomposition
 #   - Rhind-Papyrus doubling multiplication and its inverse division
 #   - the 36 stellar decans (star-clock catalog)
 #   - the Sothic (Sirius/Sopdet) cycle: drift + JDN-position math anchored to
 #     the Censorinus 139 CE epoch
 #   - hieroglyphic numeral rendering (via varna, always-on)
+#
+# Historical context (Rust 2.0.0 module docs):
+#   The Rhind Mathematical Papyrus (c. 1650 BCE, copied from an older document
+#   c. 1850 BCE) is one of the most important sources of ancient Egyptian
+#   mathematics. The Egyptians expressed all fractions as sums of distinct unit
+#   fractions (1/n), with the sole exception of 2/3. Their multiplication
+#   method, based on repeated doubling, is equivalent to binary multiplication.
+#
+# Sources cited in the Rust item docs:
+#   - Rhind Mathematical Papyrus: doubling multiplication; with temple
+#     inscriptions, the hieroglyphic numeral signs
+#   - Decan names: reconstructed from the Seti I cenotaph at Abydos and the
+#     tomb of Senenmut
+#   - Censorinus: the Sothic rising on 1 Thoth in 139 CE
 #
 # Self-contained: NO include lines (the distlib bundler resolves stdlib + varna
 # from the consumer's [deps]). All `%` here operate on non-negative operands
@@ -17,6 +31,16 @@
 # Constants (Sothic cycle)
 # ---------------------------------------------------------------------------
 
+# The Egyptian civil calendar had exactly 365 days (no leap year); the true
+# solar year is ~365.25 days. The 0.25-day annual drift accumulates until the
+# heliacal rising of Sopdet (Sirius) returns to the same civil date after 1,461
+# civil years = 1,460 Julian years (365 * 1461 = 365.25 * 1460 = 533,265 days).
+# The Sothic cycle was the backbone of Egyptian chronology. The Roman writer
+# Censorinus recorded a Sothic rising on 1 Thoth in 139 CE, allowing historians
+# to anchor the entire Egyptian calendar. The Rust doc dates it July 20, 139 CE
+# (Julian), which is JDN 1772028; CENSORINUS_EPOCH_JDN is the midnight JD
+# 1772028.5 at the end of that day. It is the most securely dated Sothic rising
+# in the historical record.
 # Integer constants — literal globals (cheap, no global-init cost).
 var SOTHIC_CYCLE_CIVIL_YEARS = 1461;   # civil years per Sothic cycle
 var SOTHIC_CYCLE_DAYS = 533265;        # 365 * 1461
@@ -65,6 +89,8 @@ fn egy_ensure() {
 
 # ---------------------------------------------------------------------------
 # Egyptian fractions (unit fraction decomposition)
+# Greedy (Fibonacci-Sylvester) decomposition into distinct unit fractions,
+# e.g. 2/3 = 1/2 + 1/6 (denominators [2, 6]).
 # ---------------------------------------------------------------------------
 
 # Private GCD (mirrors the Rust module's own gcd, not the stdlib one).
@@ -175,6 +201,10 @@ fn decompose(numerator, denominator) {
 
 # ---------------------------------------------------------------------------
 # Rhind Papyrus multiplication (doubling method)
+# The method described in the Rhind Papyrus repeatedly doubles one factor and
+# halves the other, summing the doubled values where the halved value is odd.
+# E.g. 12 x 13: add 12 (13 odd), skip 24 (6 even), add 48 (3 odd), add 96
+# (1 odd) = 156.
 # ---------------------------------------------------------------------------
 
 # Multiply via repeated doubling/halving (binary multiplication). Bare +/<<
@@ -197,6 +227,8 @@ fn egyptian_multiply(a, b) {
 
 # ---------------------------------------------------------------------------
 # Egyptian division
+# The inverse of doubling multiplication; the remainder is a sum of unit
+# fractions, e.g. 7 / 3 = 2 + 1/3 (quotient 2, fractions [3]).
 # ---------------------------------------------------------------------------
 
 # Result record for egyptian_divide: { quotient, fractions(vec) } — 16 bytes.
@@ -247,6 +279,10 @@ fn egyptian_divide(dividend, divisor) {
 # Stellar decans
 # ---------------------------------------------------------------------------
 
+# A decan is one of 36 star groups dividing the ecliptic. The decans were used
+# as a star clock: each decan rises heliacally for about 10 days, dividing the
+# year into 36 ten-day weeks. They were painted on coffin lids and temple
+# ceilings.
 # Decan record: { number(u8), name(Str), ecliptic_longitude(f64) } — 24 bytes.
 enum DecanOff { DEC_NUMBER = 0; DEC_NAME = 8; DEC_LON = 16; DEC_SIZE = 24; }
 
@@ -272,6 +308,8 @@ fn decan_longitude(p) { return load64(p + DEC_LON); }
 
 # The 36 Egyptian stellar decans, longitudes 0.0..350.0 in 10-degree steps.
 # Lazy-init singleton vec of Decan pointers (index i == decan #(i+1)).
+# The ecliptic longitudes are approximate, as the Egyptian decan system was
+# sidereal, not tropical.
 var decans_vec = 0;
 var decans_done = 0;
 
@@ -350,6 +388,13 @@ fn decan_from_longitude(degrees) {
 
 # ---------------------------------------------------------------------------
 # Sothic cycle (Sopdet / Sirius)
+# Sopdet is Sirius, the brightest star, whose heliacal rising governed the
+# Egyptian calendar and heralded the annual Nile flood (Akhet season). The
+# heliacal rising is its first visibility at dawn after its period of
+# invisibility (conjunction with the Sun). At Memphis (30 degrees N) it
+# historically occurred around July 19 (Julian), shifting by roughly 1 day per
+# degree of latitude. next_sopdet_rising approximates it from the Sothic drift
+# model; precise computation needs external ephemeris data.
 # ---------------------------------------------------------------------------
 
 # Sopdet (Sirius) — decan #20 (0-indexed 19).
@@ -446,6 +491,11 @@ fn next_sopdet_rising(jdn, latitude) {
 
 # ---------------------------------------------------------------------------
 # Hieroglyphic numeral display (via varna, always-on)
+# The Egyptian system is additive decimal: each power of 10 has a distinct
+# hieroglyph, repeated as needed, e.g. 23 = 𓎆𓎆𓏺𓏺𓏺 (two heel bones, three
+# strokes). Signs (Rhind Papyrus and temple inscriptions): 𓏺 1 stroke,
+# 𓎆 10 heel bone, 𓍢 100 coil of rope, 𓆼 1,000 lotus flower, 𓂭 10,000 bent
+# finger, 𓆐 100,000 tadpole, 𓁨 1,000,000 the god Heh.
 # ---------------------------------------------------------------------------
 
 # Powers of ten, high -> low, used by to_hieroglyphic. Lazy-init singleton.

@@ -1,7 +1,7 @@
 # serial_gregorian.cyr — JSON (de)serialization for the gregorian module.
 #
 # Full serde ROUND-TRIP parity with the Rust derived Serialize + Deserialize on
-# GregorianMonth and GregorianDate (rust-old/src/gregorian.rs). Emit format
+# GregorianMonth and GregorianDate (Rust 2.0.0 src/gregorian.rs). Emit format
 # matches serde_json EXACTLY (compact, no spaces):
 #   GregorianMonth (unit enum) -> the variant-name JSON string, e.g. "January".
 #   GregorianDate  -> {"year":<i64>,"month":"<variant>","day":<u8>}

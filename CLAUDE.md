@@ -5,7 +5,7 @@
 **Sankhya** (Sanskrit: सांख्य — enumeration/analysis) — Ancient mathematical systems,
 historical calendars, and archaeoastronomy for AGNOS.
 
-- **Type**: Cyrius library (ported from Rust v2.0.0 — original preserved at `rust-old/`)
+- **Type**: Cyrius library (ported from Rust v2.0.0; the Rust source is in git at tag `2.0.0`)
 - **License**: GPL-3.0-only
 - **Compiler**: Cyrius 6.7.18 — pinned in `cyrius.cyml` `[package].cyrius`
 - **Version**: SemVer 3.3.0 — `VERSION` at the project root is the source of truth
@@ -59,11 +59,14 @@ historical calendars, and archaeoastronomy for AGNOS.
 ## Key Principles
 
 - **All math must be historically accurate** — real formulas, real correlations, cite primary sources.
-- **Cross-check against `rust-old/`** — the correctness bar is "matches what the Rust did". The
-  original tree is the parity oracle; do not modify it. Diverge only with an ADR
-  (ADR-007 lists the input-domain guards, ADR-008 the accuracy corrections, as of 3.1.3;
+- **Match the Rust 2.0.0 behaviour** — the correctness bar is "matches what the Rust did", and the
+  ported suites carry its expected values. Read the Rust from git when a question needs it:
+  `git show 2.0.0:src/<module>.rs` (also `tests/`, `benches/`, `examples/`). It is the parity
+  oracle, not ground truth: check a doubtful value against its cited source (ADR-008). Diverge
+  only with an ADR (ADR-007 lists the input-domain guards, ADR-008 the accuracy corrections, as of 3.1.3;
   ADR-009 the Result-returning decoders, 3.2.0; ADR-010 the context decoding through
-  itihas's and avatara's codecs, 3.3.0).
+  itihas's and avatara's codecs, 3.3.0; ADR-011 the remaining divergences, found when
+  `rust-old/` was retired).
 - **Zero panics** — no `unwrap`; every fallible path returns a `Result` (`Ok`/`sk_fail`) or a
   sentinel; check every fallible stdlib call. The adversarial suite enforces "Err or finite, never NaN/Inf".
 - **Euclidean modulo for calendars** — `rem_euclid`/`div_euclid` (not bare `%`/`/`) wherever an
@@ -93,14 +96,14 @@ historical calendars, and archaeoastronomy for AGNOS.
 | Full gate | `cyrius audit` |
 
 **Never run `cargo` / `clippy` / `rustc` / `cargo-audit` / `cargo-deny`** against the project —
-those are stale pre-3.0 references. Rust survives only as the `rust-old/` parity oracle.
+those are stale pre-3.0 references. Rust survives only in git history, at tag `2.0.0`.
 
 ## Development Process
 
 ### P(-1): Scaffold Hardening (before new features)
 0. Read roadmap, CHANGELOG, open issues. 1. Test + benchmark sweep. 2. Cleanliness check
 (`cyrius build`, `cyrius test`, `cyrius lint`). 3. Baseline benchmarks. 4. Internal deep review
-(gaps, correctness vs `rust-old/`, logging/errors, docs). 5. External research. 6. Cleanliness
+(gaps, correctness vs the Rust 2.0.0 source, logging/errors, docs). 5. External research. 6. Cleanliness
 check. 7. Tests/benchmarks from findings. 8. Post-review benchmarks. 9. Repeat if heavy.
 
 ### Work Loop (continuous)
@@ -116,7 +119,6 @@ CSV deltas, confirm no regressions. 13. Return to step 1.
 - **Do not commit or push** — the user handles all git operations.
 - **NEVER use `gh` CLI** — use `curl` to the GitHub API only.
 - **NEVER bump version** (VERSION / cyrius.cyml) unless the user explicitly says to.
-- Do not modify `rust-old/` — it is the parity oracle.
 - Do not add unnecessary dependencies.
 - Do not use panics/`unwrap` equivalents in library code.
 - Do not skip benchmarks before claiming performance improvements.

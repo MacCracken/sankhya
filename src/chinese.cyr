@@ -7,6 +7,19 @@
 # (10 Heavenly Stems x 12 Earthly Branches / zodiac animals) from a Gregorian
 # year or a JDN.
 #
+# Historical context (Rust 2.0.0 module docs):
+#   Chinese mathematics has a continuous tradition spanning over 2000 years.
+#   The Sunzi Suanjing (Master Sun's Mathematical Manual, c. 3rd century CE)
+#   contains the earliest known statement of the Chinese Remainder Theorem.
+#   Counting rods (suanchou) were used for calculation from the Warring States
+#   period (c. 475 BCE) and featured a place-value system with alternating
+#   vertical/horizontal representation.
+#
+# Sources cited in the Rust item docs:
+#   - Sunzi Suanjing (c. 3rd century CE): the remainder problem (answer 23)
+#   - Lo Shu magic square (Chinese legend, c. 650 BCE)
+#   - Siamese method (de la Loubère's method) for odd-order magic squares
+#
 # SELF-CONTAINED: no include lines (the distlib bundler strips them; stdlib +
 # error/util/f64_util/logging/gregorian + varna symbols resolve from the
 # consumer's bundle).
@@ -28,6 +41,8 @@
 
 # ---------------------------------------------------------------------------
 # Rod numerals — RodNumeral { value: i64 } (8 bytes)
+# Counting rods used vertical bars for units in odd places and horizontal bars
+# for units in even places.
 # ---------------------------------------------------------------------------
 
 enum RodNumOff { ROD_VALUE = 0; ROD_SIZE = 8; }
@@ -110,6 +125,10 @@ fn rod_numeral_to_str(p) {
 
 # ---------------------------------------------------------------------------
 # Chinese Remainder Theorem
+# From the Sunzi Suanjing (c. 3rd century CE): "There are certain things whose
+# number is unknown. If we count them by threes, we have two left over; by
+# fives, three left over; by sevens, two left over. How many things are
+# there?" Answer: 23.
 # ---------------------------------------------------------------------------
 
 # (a * b) mod m without i64 overflow, via Russian-peasant doubling. Exact for
@@ -230,6 +249,10 @@ fn crt_pair(remainder, modulus) {
 
 # ---------------------------------------------------------------------------
 # Magic squares (row-major vec of row-vecs of i64)
+# n = 3 is the Lo Shu, one of the oldest known magic squares (Chinese legend,
+# c. 650 BCE): every row, column and diagonal sums to 15. Odd n uses the
+# Siamese method (de la Loubère's method), known in various forms across
+# Asia. Even orders require different algorithms, not covered here.
 # ---------------------------------------------------------------------------
 
 fn _magic_row3(a, b, c) {
@@ -367,15 +390,28 @@ fn is_magic_square(square) {
 
 # ---------------------------------------------------------------------------
 # Sexagenary cycle: Heavenly Stems (10) + Earthly Branches (12)
+# The 10 Heavenly Stems (Tiangan 天干) combine with the 12 Earthly Branches
+# (Dizhi 地支) into the 60-unit sexagenary cycle (lcm(10, 12) = 60), attested
+# since at least the Shang dynasty (c. 1250 BCE). Each branch is associated
+# with a zodiac animal and a two-hour period of the day. Years are numbered
+# astronomically: year 0 = 1 BCE, year -1 = 2 BCE.
 # ---------------------------------------------------------------------------
 
 enum HeavenlyStem {
+    # 甲 Jiǎ (Wood, Yang), 乙 Yǐ (Wood, Yin), 丙 Bǐng (Fire, Yang),
+    # 丁 Dīng (Fire, Yin), 戊 Wù (Earth, Yang)
     HS_JIA; HS_YI; HS_BING; HS_DING; HS_WU;
+    # 己 Jǐ (Earth, Yin), 庚 Gēng (Metal, Yang), 辛 Xīn (Metal, Yin),
+    # 壬 Rén (Water, Yang), 癸 Guǐ (Water, Yin)
     HS_JI; HS_GENG; HS_XIN; HS_REN; HS_GUI;
 }
 
 enum EarthlyBranch {
+    # 子 Zǐ (Rat), 丑 Chǒu (Ox), 寅 Yín (Tiger), 卯 Mǎo (Rabbit),
+    # 辰 Chén (Dragon), 巳 Sì (Snake)
     EB_ZI; EB_CHOU; EB_YIN; EB_MAO; EB_CHEN; EB_SI;
+    # 午 Wǔ (Horse), 未 Wèi (Goat), 申 Shēn (Monkey), 酉 Yǒu (Rooster),
+    # 戌 Xū (Dog), 亥 Hài (Pig)
     EB_WU; EB_WEI; EB_SHEN; EB_YOU; EB_XU; EB_HAI;
 }
 

@@ -5,6 +5,20 @@
 # (add/subtract/multiply/divide). A self-contained leaf module: no floats, no
 # calendar math — only integer conversion + string parsing.
 #
+# Historical context (Rust 2.0.0 module docs):
+#   Roman numerals emerged in ancient Rome (c. 500 BCE) and remained the
+#   dominant numeral system in Europe until the late Middle Ages. The system is
+#   additive-subtractive: I=1, V=5, X=10, L=50, C=100, D=500, M=1000.
+#   Subtractive pairs (IV=4, IX=9, XL=40, XC=90, CD=400, CM=900) were
+#   standardized in medieval usage. The system has no zero and no place value,
+#   making arithmetic cumbersome compared to positional systems, a key reason
+#   Hindu-Arabic numerals eventually replaced it.
+#
+# Sources:
+#   - Ifrah, The Universal History of Numbers (Wiley, 2000), ch. 16
+#   - Subtractive notation rules from CIL (Corpus Inscriptionum Latinarum)
+#     conventions, standardized in medieval manuscripts
+#
 # Parity notes vs Rust:
 #   * u32 → i64. Range checks are written as `value < 1 || value > MAX_VALUE`
 #     (Rust used `value == 0 || value > MAX_VALUE`; identical over the u32
@@ -18,6 +32,7 @@
 # --- Constants ---------------------------------------------------------------
 
 # The maximum value representable in standard (non-vinculum) Roman numerals.
+# Values above 3999 require non-standard extensions (vinculum, etc.).
 enum RomanMax { MAX_VALUE = 3999; }
 
 # --- ROMAN_TABLE: parallel arrays (value, symbol), descending -----------------
@@ -59,6 +74,8 @@ fn ensure_roman_table() {
 
 # --- RomanNumeral struct: { value: i64, text: Str } --------------------------
 
+# A checked RomanNumeral is in the range 1-3999 and in canonical (standard
+# subtractive) form: 4 is "IV", not "IIII".
 enum RomanOff { RN_VALUE = 0; RN_TEXT = 8; RN_SIZE = 16; }
 
 # Construct a RomanNumeral record {value (1-3999), text (canonical Roman numeral Str)}.

@@ -7,6 +7,77 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+**`rust-old/` is retired** (ADR-011). Its files are byte-identical to the crate at the `2.0.0`
+tag, which is now where the parity oracle is read: `git show 2.0.0:src/<module>.rs`. A parity
+audit found that every Rust public item (307), test (418), data table and example has a Cyrius
+counterpart, and that nothing outside the directory read it. The docs sweep that goes with it
+leaves the roadmap with open items only. 35 suites: 2,225 assertions (was 2,179), plus 31 in
+`tests/foundation.tcyr` (was 22), 0 failed.
+
+### Fixed
+
+- **`correlate`'s context year at an exact half year.** The year came from the stdlib
+  `f64_round`, which rounds halves to even, where the Rust's `year.round()` rounds them away
+  from zero. At Julian year −2560.5, for example, the itihas eras, civilizations and events were
+  looked up for −2560 instead of −2561. The new `f64_round_half_away(x)` in `f64_util` is
+  Rust's `f64::round`. Only dates that fall on an exact n.5 Julian year change.
+
+### Added
+
+- **`f64_round_half_away(x)`**: rounds to the nearest integer with halves away from zero.
+- **ADR-011.** It retires `rust-old/` and records every divergence from the Rust that no
+  earlier ADR did. Some are accepted. The rest are on the roadmap as #16 (the CRT range), #17
+  (`SankhyaError` text and JSON) and #18 (the remaining ADR-007 gaps). The audit also turned
+  up two accuracy questions that the Rust shares, now #21 and #22:
+  - `BABYLONIAN_EPOCH_JDN` is 1 Oct 312 BCE, but its doc says 3 Apr 311 BCE.
+  - The two Younger Dryas anchors sit 50 years apart.
+- **Every Rust example is now in `docs/guides/usage.md`.** New sections cover Egyptian
+  fractions and the Sothic cycle, Vedic mathematics, Chinese mathematics, Islamic algebra and
+  the Hijri calendar, plus the epoch cycle periods. `usage_examples.tcyr` checks each of them
+  (75 assertions, was 37).
+- **The Rust module docs are in the `src/<module>.cyr` headers.** That is 530 comment lines
+  and 83 inline glosses: the historical context, the primary-source citations, and the
+  meanings of enum variants and constants. These comments existed only in the Rust. The
+  edits are comments only, and every binary is byte-identical. Where the Rust prose was
+  wrong, the port corrects it instead of copying it:
+  - The 1°/72-year rate is not in Almagest VII.2, which gives 1° per century.
+  - The Shang used the sexagenary cycle for days, not years.
+  - Aryabhata's π is not in Katapayadi.
+  - The ADR-008 values (Hebrew epoch, Aztec correlation) appear in their corrected form.
+  - Contested claims (the Seven Sages convergence, the 72 / 36 × 720 encodings) are
+    attributed to their authors rather than stated as fact.
+
+### Changed
+
+- **Tests:**
+  - `adversarial` again checks that `precessional_age(f64::MAX / 2)` lies in [0, 360), as the
+    Rust did. The port had weakened it to a finiteness check.
+  - `integration` checks the lengths of `reciprocal(3)` and `reciprocal(4)`.
+  - `epoch` pins the half-year rounding.
+  - `foundation` tests `f64_round_half_away`.
+- **CI runs `tests/foundation.tcyr` and `tests/sankhya.tcyr`.** Both sit outside `tests/tcyr/`,
+  so `cyrius test tests/tcyr` never ran them.
+- **Docs:**
+  - **Pointed at the `2.0.0` tag instead of `rust-old/`:** CLAUDE.md, CONTRIBUTING.md and
+    getting-started.md (the oracle rules), README, SECURITY.md, `state.md`, the architecture
+    overview, ADR-008, and the provenance comments in `src/` and `tests/` (now `Rust 2.0.0
+    src/<module>.rs`).
+  - **The roadmap lists open work only.** The finished sections and the port-coverage table
+    are gone, and the open backlog is one numbered table, with #16 to #20 new.
+  - **Stale counts and versions fixed:**
+    - CONTRIBUTING said 18 benches and 32 suites.
+    - The overview named toolchain 6.4.69 and 3.0.0 counts, and listed ADRs only up to 005.
+    - The usage guide claimed every module constant fills itself in on first use. The
+      functions do; the f64 globals read 0 until their module initialises.
+  - **`benchmarks-rust-v-cyrius.md` is marked as a 3.0.0 snapshot.** Its "comparable in
+    intent" note is corrected: a criterion time covers N ops, and a Cyrius time covers one.
+- **`.gitignore`** drops the Rust-era entries (`target/`, criterion, proptest, cargo-vet,
+  tarpaulin).
+
+### Removed
+
+- **`rust-old/`**, the in-tree copy of the Rust 2.0.0 crate. The same files are at tag `2.0.0`.
+
 ## [3.3.0] — 2026-11-20
 
 **A `MultiCalendarDate` round-trips its itihas and avatara context in full** (roadmap #3,

@@ -1,9 +1,24 @@
-# islamic.cyr — Islamic / Arabic mathematics (port of rust-old/src/islamic.rs).
+# islamic.cyr — Islamic / Arabic mathematics (port of Rust 2.0.0 src/islamic.rs).
 #
 # al-Khwarizmi's six canonical quadratic forms with geometric completion of the
 # square; Omar Khayyam's cubic classification (solved numerically via Newton's
 # method); and the tabular Hijri (Islamic lunar) calendar with JDN<->date
 # conversion over the 30-year leap cycle.
+#
+# Historical context (Rust 2.0.0 module docs):
+#   The Islamic Golden Age (c. 750-1258 CE) saw a flowering of mathematical
+#   innovation that bridged Greek, Indian and Babylonian traditions. Muhammad
+#   ibn Musa al-Khwarizmi (c. 780-850 CE) wrote Al-Kitab al-Mukhtasar fi Hisab
+#   al-Jabr wal-Muqabala ("The Compendious Book on Calculation by Completion and
+#   Balancing"), founding algebra as a discipline. The word "algorithm" derives
+#   from the Latinization of his name. Omar Khayyam (1048-1131 CE) classified
+#   and solved cubic equations geometrically, centuries before Cardano's
+#   algebraic solutions.
+#
+# Sources cited in the Rust item docs:
+#   - al-Khwarizmi, Al-Jabr wal-Muqabala: the six canonical forms and the
+#     geometric completion of the square
+#   - Omar Khayyam: the classification of cubic equations (19 types)
 #
 # Depends on foundation: error.cyr (sk_fail/SKE_*), util.cyr (rem_euclid/
 # div_euclid), f64_util.cyr, logging.cyr. Self-contained — no include lines.
@@ -13,12 +28,16 @@
 # ---------------------------------------------------------------------------
 
 # JDN of 1 Muharram 1 AH (16 Jul 622 CE Julian). Half-integer f64 = 1948439.5.
+# 1 Muharram 1 AH (Anno Hegirae) opens the year of the Prophet Muhammad's
+# emigration (Hijra) from Mecca to Medina. The tabular Islamic calendar uses a
+# fixed arithmetic cycle rather than lunar observation.
 var HIJRI_EPOCH_JDN = 0x413DBB1780000000;
 
 # Mean synodic lunar month length in days = 29.53058886 (declared, unused here).
 var ISLAMIC_MONTH_DAYS = 0x403D87D4ABE9526A;
 
 # Days in the 30-year tabular cycle (19*354 + 11*355 = 10631).
+# 30 years x 12 months: 11 leap years of 355 days and 19 common years of 354.
 var HIJRI_30_YEAR_CYCLE_DAYS = 10631;
 
 # f64::EPSILON = 2.220446049250313e-16 (used for zero-coeff + form branching).
@@ -33,6 +52,10 @@ var ISLAMIC_ACCEPT_TOL = 0x3E45798EE2308C3A;
 # ---------------------------------------------------------------------------
 
 # al-Khwarizmi's six canonical forms of degree-<=2 equations.
+# He classified all equations of degree <= 2 into six types because he worked
+# only with positive coefficients (negative numbers were not accepted). The
+# three "simple" types have one operation; the three "compound" types involve
+# all three terms. He accepted only positive roots.
 enum AlJabrForm {
     ALJ_SQUARES_EQUAL_ROOTS;            # ax^2 = bx
     ALJ_SQUARES_EQUAL_NUMBER;           # ax^2 = c
@@ -43,6 +66,9 @@ enum AlJabrForm {
 }
 
 # Omar Khayyam's cubic classification (5 of his 19 types).
+# Khayyam identified 19 types of cubic equations (positive coefficients only)
+# and solved them geometrically using conic section intersections; this enum
+# covers the primary types.
 enum KhayyamCubicType {
     KCT_CUBE_EQUAL_NUMBER;              # x^3 = d
     KCT_CUBE_AND_THING_EQUAL_NUMBER;    # x^3 + bx = d
@@ -52,6 +78,8 @@ enum KhayyamCubicType {
 }
 
 # The 12 months of the Islamic calendar (value == index, 0..11).
+# Sacred months: Muharram, Rajab, Dhul Qadah and Dhul Hijjah (the month of
+# pilgrimage). Ramadan is the month of fasting.
 enum HijriMonth {
     HM_MUHARRAM;        # 0
     HM_SAFAR;           # 1
@@ -155,6 +183,7 @@ fn hijri_month_to_str(m) {
 
 # ---------------------------------------------------------------------------
 # HIJRI_MONTH_DAYS table [30,29,30,29,...] (lazy singleton)
+# Odd months have 30 days, even months 29 (Dhul Hijjah has 30 in leap years).
 # ---------------------------------------------------------------------------
 
 var _hmd_arr = 0;
@@ -406,6 +435,10 @@ fn solve_al_jabr(a, b, c) {
 
 # ---------------------------------------------------------------------------
 # Al-Khwarizmi's completion of the square: x^2 + bx = c  (b, c > 0)
+# His geometric method: draw a square of side x; add four rectangles of width
+# b/4, one on each side; complete the larger square with four (b/4)^2 corner
+# squares. The large square has area c + (b/2)^2, so x + b/2 = sqrt(c + (b/2)^2)
+# and x = sqrt(c + (b/2)^2) - b/2.
 # ---------------------------------------------------------------------------
 
 # Al-Khwarizmi's geometric completion of the square for x^2 + bx = c (f64, b, c > 0): the
@@ -429,6 +462,8 @@ fn complete_the_square(b, c) {
 
 # ---------------------------------------------------------------------------
 # Omar Khayyam's cubic classification + numeric root solving (Newton)
+# Khayyam solved geometrically; the roots here are computed numerically for
+# verification.
 # ---------------------------------------------------------------------------
 
 # f(x) = a3*x*x*x + a2*x*x + a1*x + a0   (Rust left-assoc op order preserved)
@@ -560,6 +595,8 @@ fn classify_khayyam_cubic(a3, a2, a1, a0) {
 
 # ---------------------------------------------------------------------------
 # Hijri (Islamic) tabular calendar
+# In the 30-year cycle, years 2, 5, 7, 10, 13, 16, 18, 21, 24, 26 and 29 are
+# leap years (Dhul Hijjah gets 30 days instead of 29).
 # ---------------------------------------------------------------------------
 
 # Leap test in the 30-year cycle. rem_euclid is load-bearing for negative years.

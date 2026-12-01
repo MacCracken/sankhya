@@ -1,6 +1,11 @@
 # Benchmarks: Rust v2.0.0 vs Cyrius v3.0.0
 
-Rust source: **v2.0.0** (preserved at `rust-old/`, criterion 0.5, rustc 1.89)
+> **A snapshot from the 3.0.0 port (2026-07-21), not updated since.** For current numbers,
+> see [benchmarks.md](benchmarks.md) and `bench-history.csv`. For current counts, see
+> [docs/development/state.md](docs/development/state.md). The Rust column below was never
+> filled in, because `cargo` is not run in this project.
+
+Rust source: **v2.0.0** (git tag `2.0.0`, criterion 0.5, rustc 1.89)
 Cyrius port: **2026-07-21** (cyrius 6.4.69, `cyrius.cyml` derives VERSION `3.0.0` via `${file:VERSION}`)
 
 ## Port Summary
@@ -118,9 +123,8 @@ cyrius build tests/sankhya.bcyr build/_cmp && ./build/_cmp && rm build/_cmp
 Light ops run 1,000,000 iterations (`BATCH 10000 × ROUNDS 100`); heavy
 allocators (`greek/sieve`, `epoch/correlate`, `epoch/convert_all`) run 5,000
 (`HBATCH 1000 × HROUNDS 5`) so cumulative bump-heap use stays bounded. Times
-below are from the current toolchain (cyrius 6.4.69); the Rust column is a
-placeholder — re-run `cargo bench` in `rust-old/` (criterion 0.5, HTML reports)
-to populate it.
+below are from cyrius 6.4.69. The Rust column was never filled in: cargo is not run here,
+and the Rust harness is in git at `2.0.0:benches/benchmarks.rs`.
 
 | Module | Benchmark | Cyrius avg | (min / max) | Iters | Rust (criterion) |
 |--------|-----------|-----------:|-------------|------:|-----------------:|
@@ -148,9 +152,19 @@ the per-module benchmark-coverage gap.
 
 Notes on the harness:
 
-- Each Rust criterion bench wraps an internal `0..N` loop; here each `_b_<name>`
-  performs one representative operation and the `BATCH × ROUNDS` harness supplies
-  the repetition, so the per-op numbers are comparable in intent.
+- Each Rust criterion bench wraps an internal `0..N` loop. Here each `_b_<name>`
+  performs one representative operation, and the `BATCH × ROUNDS` harness supplies
+  the repetition. **The numbers are therefore not comparable as they stand:** a
+  criterion time covers all N operations, and a Cyrius time covers one.
+  - Only `greek/sieve_10000`, `greek/archimedes_pi_20` and
+    `epoch/convert_all_calendars` do the same work per timed call.
+  - The other 13 do 1/N of it.
+  - Some also use narrower inputs:
+    - `mayan/long_count_conversion_1000` takes one day count, not days 0..999.
+    - `egyptian/decompose_1000` takes 3/7, not the n × d grid.
+    - `roman/roundtrip_3999` takes only 3999.
+    - `epoch/correlate` takes JDN 584283, not four dates.
+  - `islamic/cubic_newton` drops the second cubic, x³ + 6x − 20.
 - `sakshi_set_level(SK_ERROR)` silences the `INFO`/`DEBUG` emission from
   `convert()` / `correlate()` so logging I/O does not skew timings.
 - Module globals are warmed (`gregorian_init`, `epoch_init`, `astro_init`, …)
@@ -180,4 +194,4 @@ only deferred work is restoring the ability to *exclude* them at build time.
 
 Generated during the Cyrius port, 2026-07-21 (cyrius 6.4.69).
 Cyrius benchmark numbers captured from `tests/sankhya.bcyr` on the current
-toolchain. Rust source and criterion harness preserved at `rust-old/`.
+toolchain. The Rust source and criterion harness are in git at tag `2.0.0`.

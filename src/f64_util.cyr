@@ -113,6 +113,20 @@ fn f64_copysign(x, y) {
     return ax;
 }
 
+# Round to the nearest integer with halves away from zero, as Rust's f64::round does
+# (2.5 -> 3, -2.5 -> -3). The stdlib f64_round rounds halves to even (2.5 -> 2), so use this
+# wherever the Rust called .round(). a - floor(a) is exact, so only true halves move up.
+# NaN and ±Inf pass through; a zero result is +0.0 (Rust keeps -0.0 for x in (-0.5, 0)).
+#must_use
+fn f64_round_half_away(x) {
+    var a = f64_abs(x);
+    var r = f64_floor(a);
+    var d = f64_sub(a, r);
+    if (f64_lt(f64_add(d, d), f64_from(1)) == 0) { r = f64_add(r, f64_from(1)); }
+    if (f64_lt(x, f64_from(0)) == 1) { return f64_neg(r); }
+    return r;
+}
+
 # Approximate equality within an absolute tolerance (tol is an f64 bit pattern).
 fn f64_approx_eq(a, b, tol) {
     if (f64_lt(f64_abs(f64_sub(a, b)), tol) == 1) { return 1; }

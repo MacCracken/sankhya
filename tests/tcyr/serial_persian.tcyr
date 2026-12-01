@@ -1,5 +1,5 @@
 # serial_persian.tcyr — serde round-trip parity for the persian module.
-# Ports rust-old/src/persian.rs's #[test] fn serde_roundtrip:
+# Ports Rust 2.0.0 src/persian.rs's #[test] fn serde_roundtrip:
 #   let date = jdn_to_persian(2_459_294.5);           # = {1400, Farvardin, 1}
 #   let json = serde_json::to_string(&date).unwrap();
 #   let back: PersianDate = serde_json::from_str(&json).unwrap();

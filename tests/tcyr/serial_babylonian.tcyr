@@ -1,6 +1,6 @@
 # serial_babylonian.tcyr — serde round-trip parity for the babylonian module.
 #
-# Ports rust-old/src/babylonian.rs's #[test] fn serde_roundtrip_babylonian_date:
+# Ports Rust 2.0.0 src/babylonian.rs's #[test] fn serde_roundtrip_babylonian_date:
 #   let date = jdn_to_babylonian(BABYLONIAN_EPOCH_JDN + 500.0);
 #   let json = serde_json::to_string(&date).unwrap();
 #   let back: BabylonianDate = serde_json::from_str(&json).unwrap();

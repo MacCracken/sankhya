@@ -1,5 +1,5 @@
 # coptic.tcyr — integration tests for the Coptic calendar module.
-# Ports every non-serde #[cfg(test)] test from rust-old/src/coptic.rs.
+# Ports every non-serde #[cfg(test)] test from Rust 2.0.0 src/coptic.rs.
 # Run: cyrius build tests/tcyr/coptic.tcyr build/_v_coptic && ./build/_v_coptic
 
 include "src/error.cyr"

@@ -1,4 +1,4 @@
-# aztec.tcyr — ports rust-old/src/aztec.rs #[cfg(test)] tests (serde round-trip
+# aztec.tcyr — ports Rust 2.0.0 src/aztec.rs #[cfg(test)] tests (serde round-trip
 # tests skipped; JSON is a later serial.cyr wave). Run:
 #   cyrius build tests/tcyr/aztec.tcyr build/_v_aztec && ./build/_v_aztec
 include "src/error.cyr"

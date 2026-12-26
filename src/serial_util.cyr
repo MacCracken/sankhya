@@ -1,5 +1,13 @@
 # serial_util.cyr — shared JSON (de)serialization helpers for the per-module
-# serial_<module>.cyr files. Output matches Rust serde_json exactly.
+# serial_<module>.cyr files. Output is Rust serde_json's, except for the text of some floats.
+# A finite float always reads back to the same f64, but bayan's writer (Grisu2):
+#   - writes 0.000001 and 100000000000000000.0 where serde_json 1.0.154 writes 1e-6 and 1e+17,
+#     and so every value from 1e-6 up to 1e-5 and from 1e16 up to 1e21, of either sign;
+#   - does not always find the shortest digits, which serde_json writes: 791.334468871355 comes
+#     out as 791.3344688713551 and 187.541207 as 187.54120700000001. A text of the same length
+#     can end in another digit.
+# ADR-011 accepts both. The decode messages use bayan_f64_to_json_serde, which writes
+# serde_json's own text (sk_de_unexpected).
 #
 # bayan (folded stdlib) provides str_builder_add_json_str (emit: adds surrounding
 # quotes + RFC-8259 escaping) and bayan_json_v_* (parse into a tagged value tree).
@@ -61,9 +69,10 @@ fn sk_json_parse(js) {
 #   unknown variant `Foo`, expected one of `January`, `February`, ...
 #   invalid type: string "x", expected u8
 #   invalid value: integer `-5`, expected u8
-# serde_json appends " at line L column C"; bayan's value tree keeps no positions, so the
-# messages stop before it. As with serde's derive, unknown object keys are ignored and no
-# domain validation happens here (a day of 40 decodes; gregorian_to_jdn rejects it).
+# serde_json appends " at line L column C"; bayan's value tree keeps positions for numbers
+# only, so the messages stop before it. As with serde's derive, unknown object keys are
+# ignored and no domain validation happens here (a day of 40 decodes; gregorian_to_jdn
+# rejects it).
 # ===========================================================================
 
 # Integer ranges of the Rust field types, for sk_de_int.
@@ -97,13 +106,17 @@ fn sk_de_unexpected(v) {
         str_builder_add_int(sb, bayan_json_v_int(v));
         str_builder_add_cstr(sb, "`");
     }
+    if (v != 0 && t == JTAG_UINT) {
+        str_builder_add_cstr(sb, "integer `");
+        str_builder_add(sb, bayan_json_v_build(v));
+        str_builder_add_cstr(sb, "`");
+    }
     if (v != 0 && t == JTAG_FLOAT) {
+        # serde_json's own text for an f64 (5.0, 1e-6, 1.8446744073709552e+19), at most 32 bytes.
+        var buf[32];
+        var n = bayan_f64_to_json_serde(bayan_json_v_float(v), &buf);
         str_builder_add_cstr(sb, "floating point `");
-        var buf = alloc(48);
-        if (buf != 0) {
-            var n = bayan_f64_to_json(bayan_json_v_float(v), buf);
-            str_builder_add(sb, str_new(buf, n));
-        }
+        str_builder_add(sb, str_new(&buf, n));
         str_builder_add_cstr(sb, "`");
     }
     if (v != 0 && t == JTAG_STR) {
@@ -119,6 +132,16 @@ fn sk_de_unexpected(v) {
 fn sk_de_invalid_type(v, expected) {
     var sb = str_builder_new();
     str_builder_add_cstr(sb, "invalid type: ");
+    str_builder_add(sb, sk_de_unexpected(v));
+    str_builder_add_cstr(sb, ", expected ");
+    str_builder_add_cstr(sb, expected);
+    return sk_de_fail(str_builder_build(sb));
+}
+
+# Err "invalid value: <what v is>, expected <expected>" (expected is a C-string).
+fn sk_de_invalid_value(v, expected) {
+    var sb = str_builder_new();
+    str_builder_add_cstr(sb, "invalid value: ");
     str_builder_add(sb, sk_de_unexpected(v));
     str_builder_add_cstr(sb, ", expected ");
     str_builder_add_cstr(sb, expected);
@@ -149,20 +172,28 @@ fn sk_de_field(obj, key) {
 
 # Ok(i64) when node is a JSON integer within lo..hi, else Err: "invalid type" for any
 # other JSON type (a float too, as serde: 1.0 is not a u8), "invalid value: integer `N`,
-# expected <ty>" when out of range. ty names the Rust type ("u8", "i32", ...).
+# expected <ty>" when out of range. ty names the Rust type ("u8", "i32", ...). An integer of
+# 2^63 to 2^64 - 1 has a tag of its own in bayan and is above every hi, hi being an i64; a u64
+# field, whose type does hold it, takes sk_de_u64 instead. Beyond those, as in serde_json, an
+# integer reads as a float.
 #must_use
 fn sk_de_int(node, lo, hi, ty) {
-    if (bayan_json_v_is_int(node) != 1) { return sk_de_invalid_type(node, ty); }
+    var above = bayan_json_v_is_uint(node);
+    if (above != 1 && bayan_json_v_is_int(node) != 1) { return sk_de_invalid_type(node, ty); }
     var n = bayan_json_v_int(node);
-    if (n < lo || n > hi) {
-        var sb = str_builder_new();
-        str_builder_add_cstr(sb, "invalid value: integer `");
-        str_builder_add_int(sb, n);
-        str_builder_add_cstr(sb, "`, expected ");
-        str_builder_add_cstr(sb, ty);
-        return sk_de_fail(str_builder_build(sb));
-    }
+    if (above == 1 || n < lo || n > hi) { return sk_de_invalid_value(node, ty); }
     return Ok(n);
+}
+
+# Ok(i64) when node is a JSON integer of a Rust u64 field that an i64 holds, else Err with
+# sk_de_int's messages for a u64. serde_json reads 2^63 to 2^64 - 1 into such a field and sankhya
+# cannot, so those get a message of sankhya's own, which names the limit.
+#must_use
+fn sk_de_u64(node) {
+    if (bayan_json_v_is_uint(node) == 1) {
+        return sk_de_invalid_value(node, "a u64 of at most 9223372036854775807");
+    }
+    return sk_de_int(node, 0, SK_I64_MAX, "u64");
 }
 
 # sk_de_int on field key of object obj (missing field -> Err).
@@ -179,6 +210,7 @@ fn sk_de_int_field(obj, key, lo, hi, ty) {
 fn sk_de_f64(node) {
     if (bayan_json_v_is_float(node) == 1) { return Ok(bayan_json_v_float(node)); }
     if (bayan_json_v_is_int(node) == 1) { return Ok(f64_from(bayan_json_v_int(node))); }
+    if (bayan_json_v_is_uint(node) == 1) { return Ok(bayan_json_v_float(node)); }
     return sk_de_invalid_type(node, "f64");
 }
 

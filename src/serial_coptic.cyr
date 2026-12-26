@@ -37,13 +37,14 @@ fn coptic_month_from_name(cstr) {
 # Lazily built vec of the 13 CopticMonth serde identifiers (Thout .. Nasie), in
 # discriminant order, for sk_de_variant. Shares coptic_month_name's Strs; do not mutate.
 var _cpj_month_names = 0;
+var _cpj_month_names_room[3 + 13];
 
 fn _cpj_months() {
     if (_cpj_month_names == 0) {
         var v = vec_new();
         var i = 0;
         while (i < 13) { vec_push(v, coptic_month_name(i)); i = i + 1; }
-        _cpj_month_names = v;
+        _cpj_month_names = _sk_keep_vec(&_cpj_month_names_room, 13, v);
     }
     return _cpj_month_names;
 }

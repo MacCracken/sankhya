@@ -71,7 +71,9 @@ the roadmap.
 | Bench workloads | Each criterion iteration runs an N-op loop | Each `_b_` call is one op. 13 of 16 do 1/N of the work, four use narrower inputs, and `cubic_newton` drops x³ + 6x − 20 | Accepted; not comparable to criterion numbers |
 | Integration JDN round trips | Within `f64::EPSILON` | Within 1e-7. The fuzz harness checks exact round trips | Accepted |
 | `&'static str` fields (star names, decan names, Antikythera cycles) | serde_json's borrowed deserialization refused escaped strings | Escaped strings are accepted | Accepted in 3.3.2 (roadmap #13 dropped: format-copying only) |
-| `sk_f64_display` in error messages | Rust's `Display` printed every digit | \|x\| ≥ 1e21 and \|x\| < 1e-6 are written in exponent form | Accepted in 3.3.2 (roadmap #14 dropped: format-copying only) |
+| `sk_f64_display` in error messages | Rust's `Display` printed every digit | \|x\| ≥ 1e21 and \|x\| < 1e-6 are written in exponent form. The digits can differ as in the next row | Accepted in 3.3.2 (roadmap #14 dropped: format-copying only) |
+| Text of some floats in the JSON output | serde_json writes the shortest digits that read back, and an exponent below 1e-5 and from 1e16 up | bayan's text. A finite value always reads back to the same f64. From 1e-6 up to 1e-5 and from 1e16 up to 1e21 it has no exponent (`0.000001`, `100000000000000000.0`). Some values get more digits than the shortest (`791.3344688713551` for 791.334468871355) or another last digit | Accepted: it is a format, and the value is the same. Recorded at 3.5.0; until then the source comments said that the text was serde_json's |
+| `nikhilam_from_json`, `meru_from_json` above i64::MAX | serde_json read any u64 | Refused, because i64 cannot hold it. From 3.5.0 the message names the limit | Accepted |
 
 ## Consequences
 

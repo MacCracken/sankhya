@@ -1,6 +1,6 @@
 # serial_astro.cyr — JSON (de)serialization for the astro module, matching
-# Rust serde_json round-trip output EXACTLY (derived Serialize + Deserialize on
-# CelestialCoord / EclipticCoord / HorizontalCoord / Star / StarName /
+# Rust serde_json's output but for the text of some floats (derived Serialize +
+# Deserialize on CelestialCoord / EclipticCoord / HorizontalCoord / Star / StarName /
 # HeliacalEvent / HeliacalEventType / AlignmentTarget / AlignmentResult).
 #
 # SELF-CONTAINED: no include lines. Uses the sk_json_* helpers (serial_util.cyr),
@@ -10,8 +10,8 @@
 #   enum unit variant → the variant-name JSON string via <Enum>_name(i).
 #   AlignmentTarget::StarRising(StarName) → {"StarRising":"<starname>"} (serde
 #     external tagging for a single-field tuple variant).
-#   f64 → JSON number formatted by bayan (Grisu2, round-trip correct, matching
-#     serde_json's shortest representation).
+#   f64 → JSON number formatted by bayan (Grisu2). A finite one reads back to the same f64;
+#     serial_util.cyr says where its text is not serde_json's.
 #
 # Decoding (3.2.0): every <type>_from_json returns a Result as serde_json::from_str did:
 # Ok(value) or Err(SKE_DESERIALIZE) with serde's message, built from the sk_de_* helpers
@@ -92,7 +92,8 @@ fn _astro_de_borrowed_str_field(obj, key) {
 # ---------------------------------------------------------------------------
 
 # Append  "key":<number>  where bits is an f64 bit pattern. Formatted by bayan
-# (Grisu2) so integer-valued and fractional f64 both match serde_json.
+# (Grisu2): a finite value reads back to the same f64, and a whole one
+# below 1e21 keeps its ".0".
 fn _astro_json_f64(sb, key, bits) {
     sk_json_key(sb, key);
     var fv = bayan_json_v_float_new(bits);

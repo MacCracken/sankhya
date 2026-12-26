@@ -63,10 +63,10 @@ fn persian_init() {
 # (30 in leap years). Built lazily.
 # ---------------------------------------------------------------------------
 
-var _pers_mdays = 0;
+var _pers_mdays[12];
 var _pers_mdays_done = 0;
-fn _build_pers_mdays() {
-    var a = alloc(12 * 8);
+fn _fill_pers_mdays() {
+    var a = &_pers_mdays;
     store64(a + 0 * 8, 31);
     store64(a + 1 * 8, 31);
     store64(a + 2 * 8, 31);
@@ -79,17 +79,17 @@ fn _build_pers_mdays() {
     store64(a + 9 * 8, 30);
     store64(a + 10 * 8, 30);
     store64(a + 11 * 8, 29);
-    return a;
+    return 0;
 }
 # Common-year days in Persian month idx (0 = Farvardin .. 11 = Esfand): 31 for 0-5, 30 for
 # 6-10, 29 for Esfand (30 in leap years; callers apply that). Raw table, idx not checked.
 #must_use
 fn persian_month_days(idx) {
     if (_pers_mdays_done == 0) {
-        _pers_mdays = _build_pers_mdays();
+        _fill_pers_mdays();
         _pers_mdays_done = 1;
     }
-    return load64(_pers_mdays + idx * 8);
+    return load64(&_pers_mdays + idx * 8);
 }
 
 # ---------------------------------------------------------------------------
@@ -113,6 +113,7 @@ enum PersianMonth {
 
 # Month name table (serde identifier == Display string; no spaces). Built lazily.
 var _pers_names = 0;
+var _pers_names_room[3 + 3 * 12];
 var _pers_names_done = 0;
 fn _build_pers_names() {
     var v = vec_new();
@@ -135,7 +136,7 @@ fn _build_pers_names() {
 #must_use
 fn persian_month_names() {
     if (_pers_names_done == 0) {
-        _pers_names = _build_pers_names();
+        _pers_names = _sk_keep_names(&_pers_names_room, 12, _build_pers_names());
         _pers_names_done = 1;
     }
     return _pers_names;
@@ -198,10 +199,10 @@ fn persian_date_to_str(p) {
 # = -61 (negative literal written as (0 - 61)).
 # ---------------------------------------------------------------------------
 
-var _pers_breaks = 0;
+var _pers_breaks[20];
 var _pers_breaks_done = 0;
-fn _build_pers_breaks() {
-    var a = alloc(20 * 8);
+fn _fill_pers_breaks() {
+    var a = &_pers_breaks;
     store64(a + 0 * 8, 0 - 61);
     store64(a + 1 * 8, 9);
     store64(a + 2 * 8, 38);
@@ -222,9 +223,9 @@ fn _build_pers_breaks() {
     store64(a + 17 * 8, 2394);
     store64(a + 18 * 8, 2456);
     store64(a + 19 * 8, 3178);   # jalaali-js; the Rust oracle had 2526 (ADR-008)
-    return a;
+    return 0;
 }
-# Shared, lazily built raw 20-slot i64 array (read with load64, not a vec) of the jalaali-js
+# Shared raw 20-slot i64 array, filled on first use (read with load64, not a vec), of the jalaali-js
 # sub-cycle break years, -61 .. 3178, as jalaali-js has them. The Rust BREAKS const ended
 # at 2526, which broke leap years from 2521 AP and year continuity from 2624 AP (ADR-008).
 # The algorithm is valid for -61..3177 AP; jalaali-js rejects years outside it. From 3.4.0
@@ -234,10 +235,10 @@ fn _build_pers_breaks() {
 #must_use
 fn persian_breaks() {
     if (_pers_breaks_done == 0) {
-        _pers_breaks = _build_pers_breaks();
+        _fill_pers_breaks();
         _pers_breaks_done = 1;
     }
-    return _pers_breaks;
+    return &_pers_breaks;
 }
 
 # ---------------------------------------------------------------------------

@@ -1,0 +1,389 @@
+# kept_tables.tcyr — what sankhya keeps between calls outlives the caller's memory (3.5.0).
+#
+# Name tables, month lengths, the star catalog and the rest are built on first use and held
+# in globals. A program can take the memory they were built in back in two ways: alloc_reset()
+# rewinds the whole heap, and from cyrius 6.7.19 alloc_push() sends every allocation, the
+# library's own included, into an allocator that the caller resets when the scope is over.
+# This suite makes the first use of every table inside such scopes, takes the memory back,
+# writes over all of it and reads everything again; then it does the same with alloc_reset().
+# It opens all the scopes there are, so that alloc_push() refuses one more, as it does in a
+# program that has started a thread: a table that only escapes the caller's memory by being
+# built in a scope of the library's own does not escape it here.
+include "src/lib.cyr"
+
+# Each item's text from the first pass, in item order: its length and its FNV-1a hash. Static,
+# like the counters, so that neither way of taking memory back reaches them.
+var KT_LEN[96];
+var KT_HASH[96];
+var KT_N = 0;
+var KT_PASS = 0;
+
+# FNV-1a (64-bit) of the n bytes at p.
+fn kt_hash(p, n) {
+    var h = 0xCBF29CE484222325;
+    var i = 0;
+    while (i < n) {
+        h = (h ^ load8(p + i)) * 0x100000001B3;
+        i = i + 1;
+    }
+    return h;
+}
+
+# Record the text of the next item (pass 0), or compare it with what pass 0 recorded.
+fn kt_item(name, s) {
+    var i = KT_N;
+    KT_N = KT_N + 1;
+    var h = kt_hash(str_data(s), str_len(s));
+    if (KT_PASS == 0) {
+        store64(&KT_LEN + i * 8, str_len(s));
+        store64(&KT_HASH + i * 8, h);
+        assert_gt(str_len(s), 0, name);
+        return 0;
+    }
+    if (str_len(s) != load64(&KT_LEN + i * 8)) { return assert(0, name); }
+    return assert(h == load64(&KT_HASH + i * 8), name);
+}
+
+# The names fp(0) .. fp(n) joined with "|". fp(n) is one past the table, so it ends in "?".
+fn kt_names(fp, n) {
+    var sb = str_builder_new();
+    var i = 0;
+    while (i <= n) {
+        if (i > 0) { str_builder_add_cstr(sb, "|"); }
+        str_builder_add(sb, fncall1(fp, i));
+        i = i + 1;
+    }
+    return str_builder_build(sb);
+}
+
+# The numbers fp(0) .. fp(n - 1) joined with ",".
+fn kt_ints(fp, n) {
+    var sb = str_builder_new();
+    var i = 0;
+    while (i < n) {
+        if (i > 0) { str_builder_add_cstr(sb, ","); }
+        str_builder_add_int(sb, fncall1(fp, i));
+        i = i + 1;
+    }
+    return str_builder_build(sb);
+}
+
+# The n 64-bit words at p joined with ",".
+fn kt_words(p, n) {
+    var sb = str_builder_new();
+    var i = 0;
+    while (i < n) {
+        if (i > 0) { str_builder_add_cstr(sb, ","); }
+        str_builder_add_int(sb, load64(p + i * 8));
+        i = i + 1;
+    }
+    return str_builder_build(sb);
+}
+
+# The elements of a vec of integers joined with ",".
+fn kt_vec(v) { return kt_words(load64(v), vec_len(v)); }
+
+# Every star of the catalog: its three texts, and the bits of its numbers and proper motion.
+fn kt_stars() {
+    var sb = str_builder_new();
+    var cat = star_catalog();
+    var i = 0;
+    while (i < vec_len(cat)) {
+        var s = vec_get(cat, i);
+        str_builder_add(sb, star_name(s));
+        str_builder_add(sb, star_bayer(s));
+        str_builder_add(sb, star_constellation(s));
+        str_builder_add_int(sb, star_ra_j2000(s));
+        str_builder_add_int(sb, star_dec_j2000(s));
+        str_builder_add_int(sb, star_visual_magnitude(s));
+        str_builder_add_int(sb, star_pm_ra(i));
+        str_builder_add_int(sb, star_pm_dec(i));
+        i = i + 1;
+    }
+    return str_builder_build(sb);
+}
+
+# The stars that monument_alignment tries: with a tolerance of 180 degrees every one that
+# rises at 30 N is in the result.
+fn kt_alignment() {
+    var r = monument_alignment(f64_from(30), f64_from(90), f64_from(2451545), f64_from(180));
+    var sb = str_builder_new();
+    var i = 0;
+    while (i < vec_len(r)) {
+        var a = vec_get(r, i);
+        str_builder_add_int(sb, ar_target(a));
+        str_builder_add_cstr(sb, ":");
+        str_builder_add_int(sb, ar_star(a));
+        str_builder_add_cstr(sb, " ");
+        i = i + 1;
+    }
+    return str_builder_build(sb);
+}
+
+# Every decan: number, name and the bits of its longitude.
+fn kt_decans() {
+    var sb = str_builder_new();
+    var v = all_decans();
+    var i = 0;
+    while (i < vec_len(v)) {
+        var d = vec_get(v, i);
+        str_builder_add_int(sb, decan_number(d));
+        str_builder_add(sb, decan_name(d));
+        str_builder_add_int(sb, decan_longitude(d));
+        i = i + 1;
+    }
+    return str_builder_build(sb);
+}
+
+# The Str of an Ok, or the message of an Err.
+fn kt_text(t, v) {
+    if (is_ok(t) == 1) { return v; }
+    return sk_err_msg(v);
+}
+
+# The isopsephy of each of varna's 28 Greek letters and numeral signs, joined with ",".
+fn kt_letters() {
+    var all = "αβγδεϛζηθικλμνξοπϟρσςτυφχψωϡ";
+    var sb = str_builder_new();
+    var i = 0;
+    while (i < 28) {
+        var letter[8];
+        memcpy(&letter, all + i * 2, 2);
+        store8(&letter + 2, 0);
+        var t, v = isopsephy(&letter);
+        if (is_ok(t) == 0) { v = 0 - 1; }
+        str_builder_add_int(sb, v);
+        str_builder_add_cstr(sb, ",");
+        i = i + 1;
+    }
+    return str_builder_build(sb);
+}
+
+# One date in all of its calendars, encoded, decoded and encoded again: the second text. It
+# uses every decoder's list of names, and itihas's and avatara's records.
+fn kt_mcd() {
+    var ct, c = correlate(f64_from(2451545));
+    if (is_ok(ct) == 0) { return str_from(""); }
+    var js = multi_calendar_date_to_json(c);
+    var t, back = multi_calendar_date_from_json(sk_json_parse(js));
+    if (is_ok(t) == 0) { return sk_err_msg(back); }
+    return multi_calendar_date_to_json(back);
+}
+
+# Decode the JSON text js with the decoder at fp (a fn(node) -> Result), and say what came
+# back: "ok", or the message.
+fn kt_decode(fp, js) {
+    var t, v = fncall1(fp, sk_json_parse(str_from(js)));
+    if (is_ok(t) == 1) { return str_from("ok"); }
+    return sk_err_msg(v);
+}
+
+# One pass over everything that is kept.
+fn kt_all() {
+    KT_N = 0;
+    # Names, each table read to its end and one past it.
+    kt_item("starname_name", kt_names(&starname_name, 20));
+    kt_item("heltype_name", kt_names(&heltype_name, 2));
+    kt_item("alignmenttarget_name", kt_names(&alignmenttarget_name, 7));
+    kt_item("tonalpohualli_sign_name", kt_names(&tonalpohualli_sign_name, 20));
+    kt_item("xiuh_month_name", kt_names(&xiuh_month_name, 19));
+    kt_item("xiuh_month_display", kt_names(&xiuh_month_display, 19));
+    kt_item("babmonth_name", kt_names(&babmonth_name, 12));
+    kt_item("heavenly_stem_to_str", kt_names(&heavenly_stem_to_str, 10));
+    kt_item("heavenly_stem_debug", kt_names(&heavenly_stem_debug, 10));
+    kt_item("earthly_branch_to_str", kt_names(&earthly_branch_to_str, 11));
+    kt_item("earthly_branch_debug", kt_names(&earthly_branch_debug, 12));
+    kt_item("zodiac_animal", kt_names(&zodiac_animal, 12));
+    kt_item("coptic_month_name", kt_names(&coptic_month_name, 13));
+    kt_item("precessionalage_name", kt_names(&precessionalage_name, 12));
+    kt_item("civilization_name", kt_names(&civilization_name, 6));
+    kt_item("cyclename_name", kt_names(&cyclename_name, 7));
+    kt_item("gregorian_month_name", kt_names(&gregorian_month_name, 12));
+    kt_item("hebrewmonth_name", kt_names(&hebrewmonth_name, 14));
+    kt_item("hebrewmonth_display", kt_names(&hebrewmonth_display, 14));
+    kt_item("hijri_month_name", kt_names(&hijri_month_name, 12));
+    kt_item("hijri_month_display", kt_names(&hijri_month_display, 12));
+    kt_item("daysign_name", kt_names(&daysign_name, 20));
+    kt_item("haabmonth_name", kt_names(&haabmonth_name, 19));
+    kt_item("venusphase_name", kt_names(&venusphase_name, 4));
+    kt_item("persian_month_name", kt_names(&persian_month_name, 12));
+    kt_item("aljabr_form_name", kt_names(&aljabr_form_name, 6));
+    kt_item("khayyam_type_name", kt_names(&khayyam_type_name, 5));
+    kt_item("sk_err_kind_name", kt_names(&sk_err_kind_name, 7));
+    # Numbers.
+    kt_item("bab_month_days", kt_ints(&bab_month_days, 12));
+    kt_item("coptic_month_days", kt_ints(&coptic_month_days, 13));
+    kt_item("greg_month_length", kt_ints(&greg_month_length, 12));
+    kt_item("hijri_month_days", kt_ints(&hijri_month_days, 12));
+    kt_item("persian_month_days", kt_ints(&persian_month_days, 12));
+    kt_item("persian_breaks", kt_words(persian_breaks(), 20));
+    kt_item("common_months", kt_vec(common_months()));
+    kt_item("leap_months", kt_vec(leap_months()));
+    kt_item("egy_powers", kt_vec(egy_powers()));
+    # Records.
+    kt_item("star_catalog and proper motions", kt_stars());
+    kt_item("monument_alignment's stars", kt_alignment());
+    kt_item("all_decans", kt_decans());
+    # Numerals: sankhya's own tables, and its copies of the signs that varna's tables hold.
+    var rt, rv = to_roman_str(3994);
+    kt_item("to_roman_str", kt_text(rt, rv));
+    var gt, gv = to_greek_numeral(358);
+    kt_item("to_greek_numeral", kt_text(gt, gv));
+    kt_item("isopsephy", kt_letters());
+    var ht, hv = to_hieroglyphic(1234567);
+    kt_item("to_hieroglyphic", kt_text(ht, hv));
+    var ut, uv = to_cuneiform(424000);
+    kt_item("to_cuneiform", kt_text(ut, uv));
+    var dt, dv = to_unicode_rods(12345);
+    kt_item("to_unicode_rods", kt_text(dt, dv));
+    kt_item("to_devanagari_digits", to_devanagari_digits(1234567890));
+    kt_item("katapayadi_encode_devanagari", katapayadi_encode_devanagari(1234567890));
+    # Decoders. An unknown name gets an Err that lists every known one.
+    kt_item("multi_calendar_date round trip", kt_mcd());
+    kt_item("calendar_date_from_json", kt_decode(&calendar_date_from_json, "{\"Julian\":5}"));
+    kt_item("ep_hijri_from_json", kt_decode(&calendar_date_from_json,
+        "{\"Hijri\":{\"year\":1,\"month\":\"x\",\"day\":1}}"));
+    kt_item("sk_err_from_json", kt_decode(&sk_err_from_json, "{\"Other\":\"x\"}"));
+    kt_item("heavenly_stem_from_json", kt_decode(&heavenly_stem_from_json, "\"x\""));
+    kt_item("earthly_branch_from_json", kt_decode(&earthly_branch_from_json, "\"x\""));
+    kt_item("coptic_month_from_json", kt_decode(&coptic_month_from_json, "\"x\""));
+    kt_item("hebrewmonth_from_json", kt_decode(&hebrewmonth_from_json, "\"x\""));
+    kt_item("hijri_date_from_json",
+      kt_decode(&hijri_date_from_json, "{\"year\":1,\"month\":\"x\",\"day\":1}"));
+    return KT_N;
+}
+
+# Fill n bytes of fresh blocks from the allocator al with 0xA5.
+fn kt_fill(al, n) {
+    var done = 0;
+    while (done < n) {
+        var p = alloc_via(al, 4096);
+        if (p == 0) { return done; }
+        memset(p, 0xA5, 4096);
+        done = done + 4096;
+    }
+    return done;
+}
+
+# A table whose builder stands for one of varna's: 24 bytes on the heap or in the open scope.
+fn kt_build() {
+    var p = alloc(24);
+    store64(p, 77);
+    return p;
+}
+
+var KT_ROOM[64];
+
+# The helpers in src/util.cyr that the tables above are kept with.
+fn kt_helpers() {
+    var v = vec_new();
+    vec_push(v, 11);
+    vec_push(v, 22);
+    vec_push(v, 33);
+    var k = _sk_keep_vec(&KT_ROOM, 3, v);
+    assert_eq(k, &KT_ROOM, "_sk_keep_vec returns the room");
+    assert_eq(vec_len(k), 3, "_sk_keep_vec keeps the length");
+    assert_eq(vec_get(k, 0) + vec_get(k, 1) * 100 + vec_get(k, 2) * 10000, 332211,
+      "_sk_keep_vec keeps the elements in order");
+    vec_push(k, 44);
+    assert_eq(vec_len(k), 4, "a kept vec can grow");
+    assert_eq(load64(k) == &KT_ROOM + 24, 0, "and moves out of its room when it does");
+    assert_eq(vec_get(k, 0) + vec_get(k, 3), 55, "and takes its elements with it");
+    store64(&KT_ROOM, 5);
+    assert_eq(_sk_keep_vec(&KT_ROOM, 2, v), v, "_sk_keep_vec returns the vec when it does not fit");
+    assert_eq(load64(&KT_ROOM), 5, "and leaves the room alone");
+    assert_eq(_sk_keep_records(&KT_ROOM, 2, v, 1, 0), v, "_sk_keep_records does the same");
+    assert_eq(load64(&KT_ROOM), 5, "and leaves the room alone too");
+
+    # Two records { number, Str }.
+    var r = vec_new();
+    var i = 0;
+    while (i < 2) {
+        var rec = alloc(16);
+        store64(rec, i + 7);
+        store64(rec + 8, str_from("name"));
+        vec_push(r, rec);
+        i = i + 1;
+    }
+    var kr = _sk_keep_records(&KT_ROOM, 2, r, 2, 2);
+    assert_eq(kr, &KT_ROOM, "_sk_keep_records returns the room");
+    var last = vec_get(kr, 1);
+    assert_eq(last, &KT_ROOM + 24 + 2 * 8 + 32, "the second record follows the first and its Str");
+    assert_eq(load64(last), 8, "a record's number is copied");
+    assert_eq(load64(last + 8), last + 16, "a record's Str is copied behind it");
+    assert_eq(str_eq_cstr(load64(last + 8), "name"), 1, "and reads the same");
+    vec_push(kr, last);
+    assert_eq(load64(kr) == &KT_ROOM + 24, 0, "a kept list of records moves out of its room too");
+
+    # A numeral sign is the one for its value, not the nearest.
+    assert_streq(_sk_sign_for(_cune_signs(), 20), "𒌋𒌋", "the cuneiform sign for 20");
+    assert_eq(_sk_sign_for(_cune_signs(), 15), 0, "none stands for 15");
+    assert_eq(_sk_sign_for(_cune_signs(), 40), 0, "nor for 40, past the last");
+
+    # A name outside its table is the one-character "?", on either side.
+    assert_eq(str_len(gregorian_month_name(12)), 1, "past the table the name is one character");
+    assert_eq(str_eq_cstr(gregorian_month_name(0 - 1), "?"), 1, "before it the name is ?");
+    assert_eq(gregorian_month_name(12), &_sk_unknown_name, "and the shared ? is static");
+
+    # varna's builders: neither the open scope nor the heap serves them, and the scope stays open.
+    var al = arena_allocator_growable(65536);
+    alloc_push(al);
+    var heap = alloc_used();
+    assert_eq(load64(_sk_from_varna(&kt_build)), 77, "_sk_from_varna returns what the builder does");
+    assert_eq(alloc_scope_used(), 0, "the open scope did not serve it");
+    assert_eq(alloc_used(), heap, "nor did the heap");
+    # With 16 scopes open alloc_push() refuses another one, and the pops must still match.
+    i = 1;
+    while (i < 16) { alloc_push(al); i = i + 1; }
+    assert_eq(load64(_sk_from_varna(&kt_build)), 77, "_sk_from_varna works with 16 scopes open");
+    i = 0;
+    while (alloc_pop() == 0) { i = i + 1; }
+    assert_eq(i, 16, "and closes none of them");
+    return 0;
+}
+
+# First use in scopes, then the two ways of taking the memory back.
+fn main() {
+    alloc_init();
+    var al = arena_allocator_growable(262144);
+    assert_neq(al, 0, "an arena to scope into");
+
+    # Every table is built in here. The innermost of the 16 scopes serves all of it.
+    KT_PASS = 0;
+    var open = 0;
+    while (alloc_push(al) == 0) { open = open + 1; }
+    assert_eq(open, 16, "every scope there is opens");
+    var n = kt_all();
+    var used = alloc_scope_used();
+    while (alloc_pop() == 0) { open = open - 1; }
+    assert_eq(open, 0, "and closes again");
+    assert_gt(used, 0, "the scopes served the first use");
+    reset_via(al);
+    assert_gte(kt_fill(al, used * 2), used, "the scopes' memory is written over");
+    KT_PASS = 1;
+    assert_eq(kt_all(), n, "every item is read again after the scopes");
+
+    # What the pass above took is on the ordinary heap now. Take that back as well.
+    var heap = alloc_used();
+    alloc_reset();
+    assert_gte(kt_fill(default_alloc(), heap), heap, "the heap is written over");
+    assert_eq(kt_all(), n, "every item is read again after alloc_reset");
+
+    kt_helpers();
+
+    # Four of the texts, written out here.
+    assert_streq(str_cstr(kt_names(&gregorian_month_name, 12)),
+      "January|February|March|April|May|June|July|August|September|October|November|December|?",
+      "the Gregorian months");
+    assert_streq(str_cstr(kt_ints(&greg_month_length, 12)), "31,28,31,30,31,30,31,31,30,31,30,31",
+      "the Gregorian month lengths");
+    assert_streq(str_cstr(to_devanagari_digits(2024)), "२०२४", "2024 in Devanagari digits");
+    assert_streq(str_cstr(kt_letters()),
+      "1,2,3,4,5,6,7,8,9,10,20,30,40,50,60,70,80,90,100,200,200,300,400,500,600,700,800,900,",
+      "the values of the Greek letters");
+
+    return assert_summary();
+}
+
+var rc = main();
+syscall(SYS_EXIT, rc);

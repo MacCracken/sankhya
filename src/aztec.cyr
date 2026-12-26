@@ -75,6 +75,7 @@ enum TonalpohualliSign {
 # Lazy-singleton name table. For signs the serde identifier == the Display
 # string (no spaces), so *_name and *_display share one table.
 var tonal_sign_vec = 0;
+var tonal_sign_vec_room[3 + 3 * 20];
 var tonal_sign_init = 0;
 
 # Build the 20 TonalpohualliSign names (Cipactli..Xochitl) as a fresh vec of
@@ -109,7 +110,7 @@ fn build_tonal_signs() {
 #must_use
 fn all_tonal_signs() {
     if (tonal_sign_init == 0) {
-        tonal_sign_vec = build_tonal_signs();
+        tonal_sign_vec = _sk_keep_names(&tonal_sign_vec_room, 20, build_tonal_signs());
         tonal_sign_init = 1;
     }
     return tonal_sign_vec;
@@ -182,8 +183,10 @@ enum XiuhpohuallMonth {
 # Two lazy-singleton tables: serde identifiers (no spaces) and Display strings
 # (three entries insert a space). serial_aztec.cyr uses the identifier form.
 var xiuh_name_vec = 0;
+var xiuh_name_vec_room[3 + 3 * 19];
 var xiuh_name_init = 0;
 var xiuh_disp_vec = 0;
+var xiuh_disp_vec_room[3 + 3 * 19];
 var xiuh_disp_init = 0;
 
 # Build the 19 XiuhpohuallMonth serde identifiers (no spaces, e.g.
@@ -243,7 +246,7 @@ fn build_xiuh_displays() {
 #must_use
 fn all_xiuh_names() {
     if (xiuh_name_init == 0) {
-        xiuh_name_vec = build_xiuh_names();
+        xiuh_name_vec = _sk_keep_names(&xiuh_name_vec_room, 19, build_xiuh_names());
         xiuh_name_init = 1;
     }
     return xiuh_name_vec;
@@ -254,7 +257,7 @@ fn all_xiuh_names() {
 #must_use
 fn all_xiuh_displays() {
     if (xiuh_disp_init == 0) {
-        xiuh_disp_vec = build_xiuh_displays();
+        xiuh_disp_vec = _sk_keep_names(&xiuh_disp_vec_room, 19, build_xiuh_displays());
         xiuh_disp_init = 1;
     }
     return xiuh_disp_vec;

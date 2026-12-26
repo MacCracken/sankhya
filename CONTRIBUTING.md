@@ -30,7 +30,7 @@ module's output should say which primary source it was checked against, and how.
 | `cyrius build src/main.cyr build/sankhya` | Build the smoke-test binary |
 | `CYRIUS_DCE=1 cyrius build src/main.cyr build/sankhya` | Build (dead-code-elimination optimized) |
 | `./build/sankhya` | Run the CLI smoke test |
-| `cyrius test tests/tcyr` | Run the full suite (35 `.tcyr` suites, 2,332 assertions) — expect `35 passed, 0 failed` |
+| `cyrius test tests/tcyr` | Run the full suite (37 `.tcyr` suites, 2,589 assertions) — expect `37 passed, 0 failed` |
 | `cyrius bench tests/sankhya.bcyr` | Run the 24 benchmarks |
 | `cyrius lint <file>` | Lint one file (CI lints every `src/*.cyr`) |
 | `cyrius fmt <file> --check` | Check formatting (`cyrius fmt <file>` rewrites in place) |
@@ -42,14 +42,14 @@ module's output should say which primary source it was checked against, and how.
 
 ## Layout
 
-- `src/*.cyr` — 37 source files: 15 domain modules (`mayan`, `babylonian`,
+- `src/*.cyr` — 38 source files: 15 domain modules (`mayan`, `babylonian`,
   `egyptian`, `vedic`, `chinese`, `greek`, `roman`, `islamic`, `gregorian`,
   `coptic`, `persian`, `hebrew`, `aztec`, `astro`, `epoch`), the foundation
   (`error`, `util`, `f64_util`, `logging`), a per-module `serial_*.cyr` JSON
   layer, `lib.cyr` (the include-only aggregator), and `main.cyr` (smoke test)
-- `tests/tcyr/*.tcyr` — 35 test suites (per-module, serial round-trip,
-  integration, adversarial/never-panic, malformed JSON, lazy init, usage
-  examples); plus `tests/foundation.tcyr`
+- `tests/tcyr/*.tcyr` — 37 test suites (per-module, serial round-trip,
+  integration, adversarial/never-panic, malformed JSON, lazy init, kept tables and
+  numerals, usage examples); plus `tests/foundation.tcyr`
 - `tests/sankhya.fcyr` — the fuzz harness (20,000 rounds)
 - `tests/sankhya.bcyr` — 24 benchmarks
 - `dist/sankhya.cyr` — the single-file bundle consumers include (built by
@@ -110,6 +110,8 @@ the roadmap's 3.7.x line, pending that Cyrius support.
 - `#must_use` on pure functions (bare `#attr` form, not Rust `#[attr]`)
 - `(0 - N)` for negative year literals (no negative literals in Cyrius)
 - Enum values for struct field offsets; accessor functions for struct fields
+- A table kept in a global goes to static storage (`_sk_keep_*` in `util`), and its
+  reader into `tests/tcyr/kept_tables.tcyr`
 - Structured logging via `sakshi` (`sankhya_log_init`), never `println` for logs
 - Comments with `#`
 
@@ -121,7 +123,7 @@ the roadmap's 3.7.x line, pending that Cyrius support.
 - Smoke test in `src/main.cyr` (run via `./build/sankhya`)
 - Benchmarks in `tests/sankhya.bcyr` (run via `cyrius bench tests/sankhya.bcyr`
   or `./scripts/bench-history.sh`)
-- Target: `35 passed, 0 failed`, `tests/foundation.tcyr` at 0 failed, and `fuzz: ok`
+- Target: `37 passed, 0 failed`, `tests/foundation.tcyr` at 0 failed, and `fuzz: ok`
 
 ## Commits
 
@@ -130,4 +132,4 @@ the roadmap's 3.7.x line, pending that Cyrius support.
 
 ## License
 
-By contributing, you agree that your contributions will be licensed under GPL-3.0.
+By contributing, you agree that your contributions will be licensed under GPL-3.0-only.

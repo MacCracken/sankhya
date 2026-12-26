@@ -1,6 +1,7 @@
 # serial_islamic.tcyr — ports Rust 2.0.0 src/islamic.rs serde round-trip tests
 # (serde_roundtrip_hijri_date / serde_roundtrip_al_jabr_solution) plus enum
-# variant-name-string parity checks. JSON emit must match serde_json exactly.
+# variant-name-string parity checks. The JSON asserted here is serde_json's exactly: its floats
+# are small whole numbers, which have the same text in both (src/serial_util.cyr has the others).
 # Run:
 #   cyrius build tests/tcyr/serial_islamic.tcyr build/_s_islamic && ./build/_s_islamic
 include "src/error.cyr"

@@ -5,9 +5,8 @@
 # cross-calendar convert(), Aztec Calendar Round, Astro, and 9 serde
 # round-trips (via the serial layer). One `include "src/lib.cyr"` pulls in the
 # foundation + all 15 modules + epoch + the serial layer (and the
-# itihas/avatara/varna dist deps). Duplicate-fn warnings (str_lower/str_upper/
-# vec_sort) and undefined sockaddr_in/_http_parse_response warnings from the
-# itihas bundle are expected & harmless.
+# itihas/avatara/varna dist deps). The one expected duplicate-fn warning is
+# xalloc, which the itihas and avatara bundles both define.
 #
 # Build+run:
 #   cyrius build tests/tcyr/integration.tcyr build/_tt_integration

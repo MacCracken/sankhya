@@ -109,6 +109,21 @@ fn main() {
     var ihe_t, ihe_v = isopsephy("hello");
     var iheerr = is_err_result(ihe_t);
     ok(iheerr, "isopsephy(hello) errors");
+    # A letter before the fault does not hide it, nor does half a letter at the end count.
+    var ix_t, ix_v = isopsephy("αx");
+    ok(is_err_result(ix_t), "isopsephy(αx) errors");
+    if (is_err_result(ix_t) == 1) {
+        assert_streq(str_cstr(sk_err_msg(ix_v)),
+          "word contains characters with no isopsephy mapping: αx", "and names the word");
+    }
+    var half[8];
+    memcpy(&half, "αβ", 4);
+    store8(&half + 3, 0);
+    var ih_t, ih_v = isopsephy(&half);
+    ok(is_err_result(ih_t), "isopsephy of α and half of β errors");
+    # Sigma is 200 in both of its forms.
+    var is_t, is_v = isopsephy("σς");
+    assert_eq(result_unwrap(is_t, is_v), 400, "σς = 400");
 
     # ---- to_greek_numeral (varna) ----
     var g1_t, g1_v = to_greek_numeral(1);

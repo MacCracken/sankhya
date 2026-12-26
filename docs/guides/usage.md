@@ -276,9 +276,10 @@ var msg = sk_err_msg(e_v);               # "missing field `katun`"
 
 Decoding follows serde's derive for the Rust type (ADR-009). A struct must be a JSON object
 with every non-`Option` field present; unknown keys are ignored. An integer must fit the Rust
-field type (`u8`, `u32`, …) and a float is not an integer. An `Option` is `None` when missing
-or `null`. An enum is its variant name. The error code is `SKE_DESERIALIZE`, and the message
-is serde's: `missing field \`x\``, `unknown variant \`Foo\`, expected one of …`,
+field type (`u8`, `u32`, …) and a float is not an integer; a `u64` (`nikhilam_from_json`,
+`meru_from_json`) goes up to 2^63 − 1, because a value here is an i64. An `Option` is `None`
+when missing or `null`. An enum is its variant name. The error code is `SKE_DESERIALIZE`, and the
+message is serde's: `missing field \`x\``, `unknown variant \`Foo\`, expected one of …`,
 `invalid type: floating point \`1.5\`, expected u8`, `invalid value: integer \`-5\`,
 expected u8`. As with serde, a decoder checks types, not calendar rules: a day of 40 decodes,
 and `gregorian_to_jdn` rejects it.
@@ -319,6 +320,6 @@ var same_err = sk_err_eq(d_v, result_unwrap(back_t, back_v));   # 1
 ## Testing & Benchmarks
 
 ```sh
-cyrius test tests/tcyr        # 35 suites -> "35 passed, 0 failed"
+cyrius test tests/tcyr        # 37 suites -> "37 passed, 0 failed"
 cyrius bench tests/sankhya.bcyr # 24 benchmarks
 ```

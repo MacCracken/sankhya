@@ -1,5 +1,6 @@
 # serial_epoch.cyr — JSON (de)serialization for the epoch module, the sankhya
-# "Rosetta Stone" capstone, matching Rust serde_json for full round-trip parity.
+# "Rosetta Stone" capstone, matching Rust serde_json but for the text of some floats,
+# with a full round trip.
 #
 # Serde types in Rust 2.0.0 src/epoch.rs (all #[derive(Serialize, Deserialize)]):
 #   PrecessionalAge  — unit enum   → serde emits the bare variant-name string.
@@ -26,7 +27,8 @@
 #   * f64 → JSON number. Emitted through bayan's Grisu2 float formatter
 #     (bayan_json_v_float_new(bits) + bayan_json_v_build) which is round-trip
 #     correct: parsing the emitted text back with bayan_json_v_float reproduces
-#     the exact bits, so f64 fields compare by bit-equality in *_eq.
+#     the exact bits, so f64 fields compare by bit-equality in *_eq. The text itself
+#     is not always serde_json's (serial_util.cyr says where).
 #   * Option<T> None → null (JSON), Some(x) → the value.
 #   * Vec<T> → JSON array. Tuple (i32,u32,f64) → JSON array [int,int,number].
 #   * Nested struct → embedded object (this file carries private ep_* serializers
@@ -120,44 +122,60 @@ fn _ep_build_names(fp, n) {
 
 # Cached identifier vecs for the enums whose module keeps its name table private.
 var _ep_coptic_names = 0;
+var _ep_coptic_names_room[3 + 13];
 var _ep_hebrew_names = 0;
+var _ep_hebrew_names_room[3 + 14];
 var _ep_hijri_names = 0;
+var _ep_hijri_names_room[3 + 12];
 var _ep_stem_names = 0;
+var _ep_stem_names_room[3 + 10];
 var _ep_branch_names = 0;
+var _ep_branch_names_room[3 + 12];
 var _ep_caldate_names = 0;
+var _ep_caldate_names_room[3 + 3 * 7];
 
 # CopticMonth serde identifiers in discriminant order (the coptic_month_name table).
 #must_use
 fn _ep_coptic_month_names() {
-    if (_ep_coptic_names == 0) { _ep_coptic_names = _ep_build_names(&coptic_month_name, 13); }
+    if (_ep_coptic_names == 0) {
+        _ep_coptic_names = _sk_keep_vec(&_ep_coptic_names_room, 13, _ep_build_names(&coptic_month_name, 13));
+    }
     return _ep_coptic_names;
 }
 
 # HebrewMonth serde identifiers in discriminant order (the hebrewmonth_name table).
 #must_use
 fn _ep_hebrew_month_names() {
-    if (_ep_hebrew_names == 0) { _ep_hebrew_names = _ep_build_names(&hebrewmonth_name, 14); }
+    if (_ep_hebrew_names == 0) {
+        _ep_hebrew_names = _sk_keep_vec(&_ep_hebrew_names_room, 14, _ep_build_names(&hebrewmonth_name, 14));
+    }
     return _ep_hebrew_names;
 }
 
 # HijriMonth serde identifiers in discriminant order (the hijri_month_name table).
 #must_use
 fn _ep_hijri_month_names() {
-    if (_ep_hijri_names == 0) { _ep_hijri_names = _ep_build_names(&hijri_month_name, 12); }
+    if (_ep_hijri_names == 0) {
+        _ep_hijri_names = _sk_keep_vec(&_ep_hijri_names_room, 12, _ep_build_names(&hijri_month_name, 12));
+    }
     return _ep_hijri_names;
 }
 
 # HeavenlyStem serde identifiers in discriminant order (the heavenly_stem_debug table).
 #must_use
 fn _ep_stem_names_vec() {
-    if (_ep_stem_names == 0) { _ep_stem_names = _ep_build_names(&heavenly_stem_debug, 10); }
+    if (_ep_stem_names == 0) {
+        _ep_stem_names = _sk_keep_vec(&_ep_stem_names_room, 10, _ep_build_names(&heavenly_stem_debug, 10));
+    }
     return _ep_stem_names;
 }
 
 # EarthlyBranch serde identifiers in discriminant order (the earthly_branch_debug table).
 #must_use
 fn _ep_branch_names_vec() {
-    if (_ep_branch_names == 0) { _ep_branch_names = _ep_build_names(&earthly_branch_debug, 12); }
+    if (_ep_branch_names == 0) {
+        _ep_branch_names = _sk_keep_vec(&_ep_branch_names_room, 12, _ep_build_names(&earthly_branch_debug, 12));
+    }
     return _ep_branch_names;
 }
 
@@ -173,7 +191,7 @@ fn _ep_caldate_variant_names() {
         vec_push(v, str_from("Hebrew"));
         vec_push(v, str_from("Hijri"));
         vec_push(v, str_from("MayanLongCount"));
-        _ep_caldate_names = v;
+        _ep_caldate_names = _sk_keep_names(&_ep_caldate_names_room, 7, v);
     }
     return _ep_caldate_names;
 }

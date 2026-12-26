@@ -9,7 +9,7 @@
 
 ```
 sankhya/
-├── src/                         — 37 .cyr files
+├── src/                         — 38 .cyr files
 │   ├── main.cyr                 — binary entry point / smoke test (does NOT include the library)
 │   ├── lib.cyr                  — library aggregator (the ONLY src file with `include` lines; drives distlib)
 │   │
@@ -45,7 +45,7 @@ sankhya/
 │   └── serial_chinese.cyr       serial_persian.cyr   serial_epoch.cyr
 │
 ├── tests/
-│   ├── tcyr/                    — 35 .tcyr suites (cyrius test tests/tcyr)
+│   ├── tcyr/                    — 37 .tcyr suites (cyrius test tests/tcyr)
 │   ├── foundation.tcyr          — foundation assertions
 │   ├── sankhya.fcyr             — fuzz harness, 20,000 rounds
 │   └── sankhya.bcyr             — 24-benchmark suite (cyrius bench tests/sankhya.bcyr)
@@ -120,7 +120,16 @@ the Rust type system into Cyrius:
   members, so they are computed once on first access and cached behind a
   `_done` flag — e.g. `greek_phi()` parses `"1.618033988749895"` via `f64_parse`
   on the first call, then returns the cached global. Data tables
-  (reciprocal table, star catalog) follow the same lazy-init-and-cache shape.
+  (the star catalog, the decans) follow the same lazy-init-and-cache shape.
+- **What a global keeps does not live on the heap.** A caller can take the heap back
+  (`alloc_reset()`) or route the library's allocations into memory of its own
+  (`alloc_push()`, cyrius 6.7.19), and a table held in a global has to outlive both.
+  A finished table is copied into a static array declared beside its global
+  (`_sk_keep_names`, `_sk_keep_vec` and `_sk_keep_records` in `util`). varna keeps its
+  numeral tables on the heap, so sankhya reads each of them once and keeps a copy of the
+  signs it needs (`_sk_keep_signs`).
+  `tests/tcyr/kept_tables.tcyr` reads every one of them after both, and
+  `tests/tcyr/kept_numerals.tcyr` the numerals with the allocator as a started thread leaves it.
 - **Result-as-heap-record.** Rust's `Result<T, SankhyaError>` (where every
   variant carried a `format!` message) becomes `Ok(value)` / `sk_fail(code, msg)`.
   `sk_fail` wraps a 16-byte `SkErr{code, msg}` record in `Err`; callers that only
@@ -153,6 +162,7 @@ Folded stdlib (auto-included at compile time via `[deps].stdlib`):
 | `result`, `tagged` | `Result<T,E>` + `?` propagation | Rust `Result` |
 | `fnptr` | function pointers (vec_sort comparators) | — |
 | `hashmap` | hash map (required by varna + avatara bundle internals) | std collections |
+| `freelist` | an allocator that `alloc_reset()` and `alloc_push()` leave alone, where sankhya has varna build its numeral tables (`_sk_from_varna`) | — |
 | `bench` | benchmark harness | criterion |
 | `net`, `http` | transitive — satisfy itihas's bundled hoosh HTTP client symbols (never called here) | — |
 
@@ -160,9 +170,9 @@ First-party sibling deps (git-tagged, **always-on** — see below):
 
 | Dep | Tag | Purpose |
 |-----|-----|---------|
-| `varna` | 2.6.0 | script rendering (cuneiform, hieroglyphic, Devanagari, Greek, rod numerals) — wave-1/2 numeral modules |
-| `itihas` | 2.7.0 | historical context (eras, civilizations, events) on the epoch capstone, and their JSON decoders |
-| `avatara` | 2.17.0 | Saptarishi archetype profiles on the epoch capstone; the `dist/avatara-json.cyr` bundle, which adds the profile JSON codec ([ADR-010](../adr/010-context-decoding-through-upstream-codecs.md)) |
+| `varna` | 2.7.0 | script rendering (cuneiform, hieroglyphic, Devanagari, Greek, rod numerals) — wave-1/2 numeral modules |
+| `itihas` | 2.7.1 | historical context (eras, civilizations, events) on the epoch capstone, and their JSON decoders |
+| `avatara` | 2.17.1 | Saptarishi archetype profiles on the epoch capstone; the `dist/avatara-json.cyr` bundle, which adds the profile JSON codec ([ADR-010](../adr/010-context-decoding-through-upstream-codecs.md)) |
 
 > **Always-on note.** The Rust crate gated `varna` / `itihas` / `avatara` behind
 > optional Cargo features. Cyrius features cannot gate code yet (no feature → define

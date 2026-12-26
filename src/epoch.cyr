@@ -153,6 +153,7 @@ enum PrecessionalAge {
 
 # serde identifier / name table for PrecessionalAge (lazy singleton).
 var _pa_names_vec = 0;
+var _pa_names_vec_room[3 + 3 * 12];
 var _pa_names_done = 0;
 fn _build_pa_names() {
     var v = vec_new();
@@ -175,13 +176,13 @@ fn _build_pa_names() {
 #must_use
 fn precessionalage_names() {
     if (_pa_names_done == 0) {
-        _pa_names_vec = _build_pa_names();
+        _pa_names_vec = _sk_keep_names(&_pa_names_vec_room, 12, _build_pa_names());
         _pa_names_done = 1;
     }
     return _pa_names_vec;
 }
 # Serde name Str of PrecessionalAge `i` (e.g. PA_PISCES -> "Pisces"), from the shared table.
-# `i` must be 0..11 (vec_get aborts out of range).
+# "?" when `i` is not 0..11.
 #must_use
 fn precessionalage_name(i) { return sk_name_at(precessionalage_names(), i); }
 
@@ -194,6 +195,7 @@ enum Civilization {
 }
 
 var _civ_names_vec = 0;
+var _civ_names_vec_room[3 + 3 * 6];
 var _civ_names_done = 0;
 fn _build_civ_names() {
     var v = vec_new();
@@ -210,13 +212,13 @@ fn _build_civ_names() {
 #must_use
 fn civilization_names() {
     if (_civ_names_done == 0) {
-        _civ_names_vec = _build_civ_names();
+        _civ_names_vec = _sk_keep_names(&_civ_names_vec_room, 6, _build_civ_names());
         _civ_names_done = 1;
     }
     return _civ_names_vec;
 }
 # Serde name Str of Civilization `i` (e.g. ECIV_MAYAN -> "Mayan"), from the shared table.
-# `i` must be 0..5 (vec_get aborts out of range).
+# "?" when `i` is not 0..5.
 #must_use
 fn civilization_name(i) { return sk_name_at(civilization_names(), i); }
 
@@ -231,6 +233,7 @@ enum CycleName {
 }
 
 var _cn_names_vec = 0;
+var _cn_names_vec_room[3 + 3 * 7];
 var _cn_names_done = 0;
 fn _build_cn_names() {
     var v = vec_new();
@@ -248,13 +251,13 @@ fn _build_cn_names() {
 #must_use
 fn cyclename_names() {
     if (_cn_names_done == 0) {
-        _cn_names_vec = _build_cn_names();
+        _cn_names_vec = _sk_keep_names(&_cn_names_vec_room, 7, _build_cn_names());
         _cn_names_done = 1;
     }
     return _cn_names_vec;
 }
 # Serde name Str of CycleName `i` (e.g. CN_VENUS_SYNODIC -> "VenusSynodic"), from the shared
-# table. `i` must be 0..6 (vec_get aborts out of range).
+# table. "?" when `i` is not 0..6.
 #must_use
 fn cyclename_name(i) { return sk_name_at(cyclename_names(), i); }
 
@@ -595,13 +598,13 @@ fn cycle_period(cycle) {
 }
 
 # CyclesElapsed row: { cycle, complete: u64, remainder_days: f64 } — 24 bytes.
-enum CeOff { CE_CYCLE = 0; CE_COMPLETE = 8; CE_REMAINDER = 16; CE_SIZE = 24; }
+enum CeOff { CE_CYCLE = 0; CE_COMPLETE = 8; CE_REMAINDER = 16; CE_RECORD_SIZE = 24; }
 
 # Construct a CyclesElapsed row (fresh 24-byte alloc) storing: cycle (CN_*), complete
 # (i64 whole-cycle count) and remainder_days (f64).
 #must_use
 fn ce_new(cycle, complete, remainder) {
-    var p = alloc(CE_SIZE);
+    var p = alloc(CE_RECORD_SIZE);
     store64(p + CE_CYCLE, cycle);
     store64(p + CE_COMPLETE, complete);
     store64(p + CE_REMAINDER, remainder);

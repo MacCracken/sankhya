@@ -369,12 +369,22 @@ fn _katapayadi_deva_glyph(rev, d) {
     return g;
 }
 
-# varna's Devanagari->IAST reverse map, built on first use and shared after: rebuilding
-# the table and its reverse map was ~19.5 of the ~20 us each call cost. Read-only.
-var _kt_deva_rev = 0;
-fn _katapayadi_deva_rev() {
-    if (_kt_deva_rev == 0) { _kt_deva_rev = translit_reverse_map(translit_devanagari_iast()); }
-    return _kt_deva_rev;
+# The Devanagari consonant of each digit 0-9 (C strings, 0 where varna's table has none), taken
+# from varna's Devanagari->IAST table on first use: building that table and its reverse map was
+# ~19.5 of the ~20 us each call cost.
+var _kt_deva[10];
+var _kt_deva_done = 0;
+fn _katapayadi_deva() {
+    if (_kt_deva_done == 0) {
+        var rev = translit_reverse_map(_sk_from_varna(&translit_devanagari_iast));
+        var d = 0;
+        while (d < 10) {
+            store64(&_kt_deva + d * 8, _katapayadi_deva_glyph(rev, d));
+            d = d + 1;
+        }
+        _kt_deva_done = 1;
+    }
+    return &_kt_deva;
 }
 
 # Katapayadi encoding rendered in Devanagari consonants, space-separated,
@@ -382,10 +392,10 @@ fn _katapayadi_deva_rev() {
 # negative n (Rust's u64 could not be) gives "", which no valid n does (ADR-007).
 #must_use
 fn katapayadi_encode_devanagari(n) {
-    var rev = _katapayadi_deva_rev();
+    var glyphs = _katapayadi_deva();
 
     if (n == 0) {
-        var g0 = _katapayadi_deva_glyph(rev, 0);
+        var g0 = load64(glyphs);
         if (g0 == 0) { g0 = "ञ"; }
         return str_from(g0);
     }
@@ -397,7 +407,7 @@ fn katapayadi_encode_devanagari(n) {
         var digit = remaining % 10;
         remaining = remaining / 10;
         if (first == 0) { str_builder_add_cstr(sb, " "); }
-        var g = _katapayadi_deva_glyph(rev, digit);
+        var g = load64(glyphs + digit * 8);
         if (g == 0) { g = "?"; }
         str_builder_add_cstr(sb, g);
         first = 0;
@@ -405,13 +415,21 @@ fn katapayadi_encode_devanagari(n) {
     return str_builder_build(sb);
 }
 
+# varna's Devanagari digits, copied on first use.
+var _deva = 0;
+var _deva_room[3 + 6 * 10];
+fn _deva_signs() {
+    if (_deva == 0) { _deva = _sk_keep_signs(&_deva_room, 10, &numerals_devanagari_digits); }
+    return _deva;
+}
+
 # Render n in Devanagari numeral glyphs (०-९) via varna's numeral system. Total: a negative
 # n (Rust's u64 could not be) gives "", which no valid n does (ADR-007).
 #must_use
 fn to_devanagari_digits(n) {
-    var sys = numerals_devanagari_digits();
+    var signs = _deva_signs();
     if (n == 0) {
-        var g0 = numerals_char_for(sys, 0);
+        var g0 = _sk_sign_for(signs, 0);
         if (g0 == 0) { g0 = "०"; }
         return str_from(g0);
     }
@@ -420,7 +438,7 @@ fn to_devanagari_digits(n) {
     var remaining = n;
     while (remaining > 0) {
         var d = remaining % 10;
-        var g = numerals_char_for(sys, d);
+        var g = _sk_sign_for(signs, d);
         if (g == 0) { g = "?"; }
         vec_push(digits, g);
         remaining = remaining / 10;

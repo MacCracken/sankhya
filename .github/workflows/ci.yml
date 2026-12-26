@@ -25,8 +25,10 @@ jobs:
           # truth for the toolchain version — no version is hardcoded here.
           CYRIUS_VERSION="$(grep '^cyrius = ' cyrius.cyml | head -1 | sed 's/cyrius = "\(.*\)"/\1/')"
           echo "Installing Cyrius $CYRIUS_VERSION"
-          curl -sSf https://raw.githubusercontent.com/MacCracken/cyrius/main/scripts/install.sh | \
-            CYRIUS_VERSION="$CYRIUS_VERSION" sh
+          # Downloaded whole, then run: `curl | sh` runs whatever part of the script arrives.
+          curl -sSf --retry 5 --retry-all-errors -o "$RUNNER_TEMP/install.sh" \
+            https://raw.githubusercontent.com/MacCracken/cyrius/main/scripts/install.sh
+          CYRIUS_VERSION="$CYRIUS_VERSION" sh "$RUNNER_TEMP/install.sh"
           echo "$HOME/.cyrius/bin" >> "$GITHUB_PATH"
 
       - name: Resolve dependencies
@@ -88,12 +90,21 @@ jobs:
           WANT="sankhya $(tr -d '[:space:]' < VERSION) (cyrius port)"
           grep -qxF "$WANT" /tmp/smoke || { echo "smoke printed '$(cat /tmp/smoke)', expected '$WANT'"; exit 1; }
 
+      - name: Cross builds
+        # The whole library has to compile for each of these (agnos and Windows from 3.5.0).
+        # Built only: nothing here runs them.
+        run: |
+          for t in aarch64 agnos win; do
+            cyrius build "--$t" tests/tcyr/integration.tcyr "build/integration-$t"
+          done
+
       - name: Unit tests
-        # 35 .tcyr suites under tests/tcyr (per-module, serial round-trip, malformed
-        # JSON, lazy init, integration, adversarial/never-panic). Summary: "N failed".
+        # 37 .tcyr suites under tests/tcyr (per-module, serial round-trip, malformed
+        # JSON, lazy init, kept tables, integration, adversarial/never-panic). The summary's
+        # last line must say "0 failed", and not as the end of "10 failed".
         run: |
           cyrius test tests/tcyr 2>&1 | tee /tmp/test_output
-          grep -v '^[[:space:]]*$' /tmp/test_output | tail -1 | grep -q "0 failed"
+          grep -v '^[[:space:]]*$' /tmp/test_output | tail -1 | grep -qE "(^|[^0-9])0 failed"
 
       - name: Foundation tests
         # tests/foundation.tcyr and tests/sankhya.tcyr sit outside tests/tcyr/, so

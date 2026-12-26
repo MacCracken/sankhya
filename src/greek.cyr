@@ -211,39 +211,75 @@ fn archimedes_pi(iterations) {
 
 # Descending letter values usable for greedy decomposition. Deliberately OMITS
 # 6, 90, 900 (the archaic digamma/koppa/sampi), matching the Rust `available`.
-var _avail = 0;
+var _avail[24];
 var _avail_done = 0;
 
 fn _available() {
     if (_avail_done == 0) {
-        _avail = alloc(24 * 8);
-        store64(_avail + 0 * 8, 800);
-        store64(_avail + 1 * 8, 700);
-        store64(_avail + 2 * 8, 600);
-        store64(_avail + 3 * 8, 500);
-        store64(_avail + 4 * 8, 400);
-        store64(_avail + 5 * 8, 300);
-        store64(_avail + 6 * 8, 200);
-        store64(_avail + 7 * 8, 100);
-        store64(_avail + 8 * 8, 80);
-        store64(_avail + 9 * 8, 70);
-        store64(_avail + 10 * 8, 60);
-        store64(_avail + 11 * 8, 50);
-        store64(_avail + 12 * 8, 40);
-        store64(_avail + 13 * 8, 30);
-        store64(_avail + 14 * 8, 20);
-        store64(_avail + 15 * 8, 10);
-        store64(_avail + 16 * 8, 9);
-        store64(_avail + 17 * 8, 8);
-        store64(_avail + 18 * 8, 7);
-        store64(_avail + 19 * 8, 5);
-        store64(_avail + 20 * 8, 4);
-        store64(_avail + 21 * 8, 3);
-        store64(_avail + 22 * 8, 2);
-        store64(_avail + 23 * 8, 1);
+        var a = &_avail;
+        store64(a + 0 * 8, 800);
+        store64(a + 1 * 8, 700);
+        store64(a + 2 * 8, 600);
+        store64(a + 3 * 8, 500);
+        store64(a + 4 * 8, 400);
+        store64(a + 5 * 8, 300);
+        store64(a + 6 * 8, 200);
+        store64(a + 7 * 8, 100);
+        store64(a + 8 * 8, 80);
+        store64(a + 9 * 8, 70);
+        store64(a + 10 * 8, 60);
+        store64(a + 11 * 8, 50);
+        store64(a + 12 * 8, 40);
+        store64(a + 13 * 8, 30);
+        store64(a + 14 * 8, 20);
+        store64(a + 15 * 8, 10);
+        store64(a + 16 * 8, 9);
+        store64(a + 17 * 8, 8);
+        store64(a + 18 * 8, 7);
+        store64(a + 19 * 8, 5);
+        store64(a + 20 * 8, 4);
+        store64(a + 21 * 8, 3);
+        store64(a + 22 * 8, 2);
+        store64(a + 23 * 8, 1);
         _avail_done = 1;
     }
-    return _avail;
+    return &_avail;
+}
+
+# varna's Greek letters and numeral signs with their values, copied on first use.
+var _grek = 0;
+var _grek_room[3 + 6 * 28];
+fn _grek_signs() {
+    if (_grek == 0) { _grek = _sk_keep_signs(&_grek_room, 28, &numerals_greek_isopsephy); }
+    return _grek;
+}
+
+# The sum of the values of the letters of word (a C string), or -1 where none of varna's letters
+# begins. Each of them is one UTF-8 character, so what begins with its bytes begins with it.
+#must_use
+fn _grek_sum(word) {
+    var signs = _grek_signs();
+    var n = vec_len(signs);
+    var total = 0;
+    while (load8(word) != 0) {
+        var len = 0;
+        var i = 0;
+        while (len == 0) {
+            if (i == n) { return 0 - 1; }
+            var m = vec_get(signs, i);
+            var text = numerals_mapping_char(m);
+            # As far as the two agree. word's end agrees with nothing, so this stays inside it.
+            var k = 0;
+            while (load8(text + k) != 0 && load8(word + k) == load8(text + k)) { k = k + 1; }
+            if (load8(text + k) == 0) {
+                len = k;
+                total = total + numerals_mapping_value(m);
+            }
+            i = i + 1;
+        }
+        word = word + len;
+    }
+    return total;
 }
 
 # Sum of Greek-letter numeral values of a word (cstr input). Errors on an empty
@@ -254,8 +290,7 @@ fn isopsephy(word) {
     if (strlen(word) == 0) {
         return sk_fail(SKE_INVALID_BASE, str_from("empty string has no isopsephy value"));
     }
-    var sys = numerals_greek_isopsephy();
-    var v = numerals_string_value(sys, word);
+    var v = _grek_sum(word);
     if (v < 0) {
         var sb = str_builder_new();
         str_builder_add_cstr(sb, "word contains characters with no isopsephy mapping: ");
@@ -276,7 +311,7 @@ fn to_greek_numeral(n) {
     if (n == 0) {
         return sk_fail(SKE_INVALID_BASE, str_from("zero has no Greek numeral representation"));
     }
-    var sys = numerals_greek_isopsephy();
+    var signs = _grek_signs();
     var avail = _available();
     var remainder = n;
     var sb = str_builder_new();
@@ -284,7 +319,7 @@ fn to_greek_numeral(n) {
     while (i < 24) {
         var val = load64(avail + i * 8);
         if (remainder >= val) {
-            var ch = numerals_char_for(sys, val);
+            var ch = _sk_sign_for(signs, val);
             if (ch != 0) {
                 str_builder_add_cstr(sb, ch);
                 remainder = remainder - val;

@@ -305,6 +305,7 @@ fn decan_longitude(p) { return load64(p + DEC_LON); }
 # The ecliptic longitudes are approximate, as the Egyptian decan system was
 # sidereal, not tropical.
 var decans_vec = 0;
+var decans_room[3 + 36 * (1 + 3 + 2)];     # 3 words a decan, one of them a Str
 var decans_done = 0;
 
 # Build a fresh vec of the 36 stellar decans (Kenmet .. Akhui, longitudes 0-350 in 10-degree
@@ -356,7 +357,8 @@ fn build_decans() {
 #must_use
 fn all_decans() {
     if (decans_done == 0) {
-        decans_vec = build_decans();
+        # A decan's word 1 is a Str, its name.
+        decans_vec = _sk_keep_records(&decans_room, 36, build_decans(), 3, 2);
         decans_done = 1;
     }
     return decans_vec;
@@ -491,6 +493,7 @@ fn next_sopdet_rising(jdn, latitude) {
 
 # Powers of ten, high -> low, used by to_hieroglyphic. Lazy-init singleton.
 var egy_powers_vec = 0;
+var egy_powers_room[3 + 7];
 var egy_powers_done = 0;
 
 # Shared, lazily built vec of the powers of ten 1000000 down to 1 (one hieroglyph each:
@@ -505,10 +508,18 @@ fn egy_powers() {
         vec_push(v, 100);
         vec_push(v, 10);
         vec_push(v, 1);
-        egy_powers_vec = v;
+        egy_powers_vec = _sk_keep_vec(&egy_powers_room, 7, v);
         egy_powers_done = 1;
     }
     return egy_powers_vec;
+}
+
+# varna's hieroglyphic numeral signs, copied on first use.
+var _hiero = 0;
+var _hiero_room[3 + 6 * 7];
+fn _hiero_signs() {
+    if (_hiero == 0) { _hiero = _sk_keep_signs(&_hiero_room, 7, &numerals_egyptian_hieroglyphic); }
+    return _hiero;
 }
 
 # Render a number in Egyptian hieroglyphic notation (additive decimal).
@@ -530,7 +541,7 @@ fn to_hieroglyphic(n) {
         return sk_fail(SKE_OVERFLOW, str_builder_build(sbo));
     }
 
-    var sys = numerals_egyptian_hieroglyphic();
+    var signs = _hiero_signs();
     var powers = egy_powers();
     var np = vec_len(powers);
     var result = str_builder_new();
@@ -541,7 +552,7 @@ fn to_hieroglyphic(n) {
         var count = remainder / power;
         remainder = remainder % power;
         if (count > 0) {
-            var ch = numerals_char_for(sys, power);
+            var ch = _sk_sign_for(signs, power);
             if (ch != 0) {
                 for (var j = 0; j < count; j = j + 1) {
                     str_builder_add_cstr(result, ch);

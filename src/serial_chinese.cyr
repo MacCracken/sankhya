@@ -56,14 +56,16 @@ fn earthly_branch_from_name(name) {
 # Lazily built vecs of the serde identifiers, in discriminant order, for sk_de_variant.
 # They share the Strs of heavenly_stem_debug / earthly_branch_debug. Do not mutate.
 var _sxj_stem_names = 0;
+var _sxj_stem_names_room[3 + 10];
 var _sxj_branch_names = 0;
+var _sxj_branch_names_room[3 + 12];
 
 fn _sxj_stems() {
     if (_sxj_stem_names == 0) {
         var v = vec_new();
         var i = 0;
         while (i < 10) { vec_push(v, heavenly_stem_debug(i)); i = i + 1; }
-        _sxj_stem_names = v;
+        _sxj_stem_names = _sk_keep_vec(&_sxj_stem_names_room, 10, v);
     }
     return _sxj_stem_names;
 }
@@ -73,7 +75,7 @@ fn _sxj_branches() {
         var v = vec_new();
         var i = 0;
         while (i < 12) { vec_push(v, earthly_branch_debug(i)); i = i + 1; }
-        _sxj_branch_names = v;
+        _sxj_branch_names = _sk_keep_vec(&_sxj_branch_names_room, 12, v);
     }
     return _sxj_branch_names;
 }

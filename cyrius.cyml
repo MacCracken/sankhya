@@ -4,7 +4,7 @@ version = "${file:VERSION}"
 description = "sankhya — ancient mathematical systems, historical calendars, and archaeoastronomy for AGNOS"
 license = "GPL-3.0-only"
 language = "cyrius"
-cyrius = "6.7.18"
+cyrius = "6.7.24"
 repository = "https://github.com/MacCracken/sankhya"
 
 [build]
@@ -70,11 +70,13 @@ modules = [
 #   sakshi            — structured logging (replaces tracing; sankhya_log_init)
 #   bench             — benchmark harness (benches/*.bcyr, scripts/bench-history.sh)
 #   hashmap           — hash map (required by varna + avatara bundle internals)
+#   freelist          — an allocator alloc_reset() and alloc_push() leave alone, where sankhya
+#                       has varna build its numeral tables (_sk_from_varna in src/util.cyr)
 #   net/http          — transitive: itihas's dist bundle ships a hoosh HTTP client
 #                       (we don't call it; these resolve its sockaddr_in/_http_* symbols)
 stdlib = [
     "string", "fmt", "alloc", "vec", "str", "syscalls", "io", "args",
-    "assert", "result", "tagged", "fnptr", "hashmap",
+    "assert", "result", "tagged", "fnptr", "hashmap", "freelist",
     "math", "ganita", "bayan", "sakshi", "bench", "net", "http",
 ]
 
@@ -84,13 +86,13 @@ stdlib = [
 # added with the epoch capstone.
 [deps.varna]
 git = "https://github.com/MacCracken/varna.git"
-tag = "2.6.0"
+tag = "2.7.0"
 modules = ["dist/varna.cyr"]
 
 # epoch's historical context (eras/civilizations/events) — always-on, full parity.
 [deps.itihas]
 git = "https://github.com/MacCracken/itihas.git"
-tag = "2.7.0"
+tag = "2.7.1"
 modules = ["dist/itihas.cyr"]
 
 # epoch's Saptarishi archetype profiles — always-on, full parity. The json
@@ -99,5 +101,5 @@ modules = ["dist/itihas.cyr"]
 # the "bayan" stdlib monolith above (never also bayan's dist/bayan-json.cyr).
 [deps.avatara]
 git = "https://github.com/MacCracken/avatara.git"
-tag = "2.17.0"
+tag = "2.17.1"
 modules = ["dist/avatara-json.cyr"]

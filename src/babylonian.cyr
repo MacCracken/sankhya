@@ -96,6 +96,7 @@ enum BabylonianMonth {
 # Lazy-singleton vec of month names. Serde identifier == Display string here
 # (all ASCII, no spaces), so babmonth_name and babmonth_display are equal.
 var babmonth_names_vec = 0;
+var babmonth_names_vec_room[3 + 3 * 12];
 var babmonth_names_done = 0;
 
 fn _build_babmonth_names() {
@@ -120,7 +121,7 @@ fn _build_babmonth_names() {
 #must_use
 fn all_babmonth_names() {
     if (babmonth_names_done == 0) {
-        babmonth_names_vec = _build_babmonth_names();
+        babmonth_names_vec = _sk_keep_names(&babmonth_names_vec_room, 12, _build_babmonth_names());
         babmonth_names_done = 1;
     }
     return babmonth_names_vec;
@@ -141,6 +142,7 @@ fn babmonth_display(i) { return sk_name_at(all_babmonth_names(), i); }
 # Odd months (I, III, V, VII, IX, XI) have 30 days; even months (II, IV, VI,
 # VIII, X, XII) have 29: 6 x 30 + 6 x 29 = 354 days.
 var babmonthdays_vec = 0;
+var babmonthdays_vec_room[3 + 12];
 var babmonthdays_done = 0;
 
 fn _build_babmonthdays() {
@@ -165,7 +167,7 @@ fn _build_babmonthdays() {
 #must_use
 fn all_bab_month_days() {
     if (babmonthdays_done == 0) {
-        babmonthdays_vec = _build_babmonthdays();
+        babmonthdays_vec = _sk_keep_vec(&babmonthdays_vec_room, 12, _build_babmonthdays());
         babmonthdays_done = 1;
     }
     return babmonthdays_vec;
@@ -644,6 +646,14 @@ fn _msg_cune_digit(d) {
     return str_builder_build(sb);
 }
 
+# varna's cuneiform numeral signs, copied on first use.
+var _cune = 0;
+var _cune_room[3 + 6 * 12];
+fn _cune_signs() {
+    if (_cune == 0) { _cune = _sk_keep_signs(&_cune_room, 12, &numerals_babylonian_sexagesimal); }
+    return _cune;
+}
+
 # Render a sexagesimal digit (0-59) in cuneiform. " " for 0.
 #   Err(SKE_INVALID_BASE) if digit >= 60, or negative (Rust's u8 could not be; ADR-007).
 #must_use
@@ -654,7 +664,7 @@ fn cuneiform_digit(digit) {
     if (digit == 0) {
         return Ok(str_from(" "));
     }
-    var sys = numerals_babylonian_sexagesimal();
+    var signs = _cune_signs();
     var tens = digit / 10;
     var units = digit % 10;
     var sb = str_builder_new();
@@ -666,7 +676,7 @@ fn cuneiform_digit(digit) {
             var lhs = remaining_tens * 10;
             var cond = lhs >= val;
             if (cond == 1) {
-                var ch = numerals_char_for(sys, val);
+                var ch = _sk_sign_for(signs, val);
                 if (ch != 0) {
                     str_builder_add_cstr(sb, ch);
                     remaining_tens = remaining_tens - val / 10;
@@ -677,7 +687,7 @@ fn cuneiform_digit(digit) {
         }
     }
     if (units > 0) {
-        var uch = numerals_char_for(sys, units);
+        var uch = _sk_sign_for(signs, units);
         if (uch != 0) {
             str_builder_add_cstr(sb, uch);
         }

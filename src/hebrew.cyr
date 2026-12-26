@@ -92,6 +92,7 @@ enum HebrewMonth {
 
 # --- Serde identifier names (no spaces: "AdarI"/"AdarII") ---
 var hm_names_vec = 0;
+var hm_names_vec_room[3 + 3 * 14];
 var hm_names_done = 0;
 
 # Build a fresh vec of the 14 HebrewMonth serde identifiers (Tishrei .. Elul; "AdarI"/"AdarII",
@@ -116,15 +117,19 @@ fn build_hm_names() {
 }
 
 # Serde identifier Str for HebrewMonth i (0-13), e.g. "AdarI". Shared cached Str from a lazily
-# built vec: do not mutate. Aborts if i is not 0-13.
+# built vec: do not mutate. "?" if i is not 0-13.
 #must_use
 fn hebrewmonth_name(i) {
-    if (hm_names_done == 0) { hm_names_vec = build_hm_names(); hm_names_done = 1; }
+    if (hm_names_done == 0) {
+        hm_names_vec = _sk_keep_names(&hm_names_vec_room, 14, build_hm_names());
+        hm_names_done = 1;
+    }
     return sk_name_at(hm_names_vec, i);
 }
 
 # --- Display names (with spaces: "Adar I"/"Adar II") ---
 var hm_disp_vec = 0;
+var hm_disp_vec_room[3 + 3 * 14];
 var hm_disp_done = 0;
 
 # Build a fresh vec of the 14 HebrewMonth Display names ("Adar I"/"Adar II", with spaces).
@@ -151,7 +156,10 @@ fn build_hm_disp() {
 # Display Str for HebrewMonth i (0-13), e.g. "Adar I". Shared cached Str: do not mutate.
 #must_use
 fn hebrewmonth_display(i) {
-    if (hm_disp_done == 0) { hm_disp_vec = build_hm_disp(); hm_disp_done = 1; }
+    if (hm_disp_done == 0) {
+        hm_disp_vec = _sk_keep_names(&hm_disp_vec_room, 14, build_hm_disp());
+        hm_disp_done = 1;
+    }
     return sk_name_at(hm_disp_vec, i);
 }
 
@@ -205,6 +213,7 @@ fn hebrewdate_to_str(p) {
 # COMMON_MONTHS [12], LEAP_MONTHS [13].
 # ---------------------------------------------------------------------------
 var common_months_vec = 0;
+var common_months_vec_room[3 + 12];
 var common_months_done = 0;
 
 # Build a fresh vec of the 12 common-year months in order (Tishrei .. Elul, with a single
@@ -230,11 +239,15 @@ fn build_common_months() {
 # .. Elul with a single Adar. Do not mutate.
 #must_use
 fn common_months() {
-    if (common_months_done == 0) { common_months_vec = build_common_months(); common_months_done = 1; }
+    if (common_months_done == 0) {
+        common_months_vec = _sk_keep_vec(&common_months_vec_room, 12, build_common_months());
+        common_months_done = 1;
+    }
     return common_months_vec;
 }
 
 var leap_months_vec = 0;
+var leap_months_vec_room[3 + 13];
 var leap_months_done = 0;
 
 # Build a fresh vec of the 13 leap-year months in order (Adar replaced by HM_ADAR_I and
@@ -261,7 +274,10 @@ fn build_leap_months() {
 # .. Elul with Adar I + Adar II. Do not mutate.
 #must_use
 fn leap_months() {
-    if (leap_months_done == 0) { leap_months_vec = build_leap_months(); leap_months_done = 1; }
+    if (leap_months_done == 0) {
+        leap_months_vec = _sk_keep_vec(&leap_months_vec_room, 13, build_leap_months());
+        leap_months_done = 1;
+    }
     return leap_months_vec;
 }
 

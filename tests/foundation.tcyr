@@ -64,8 +64,26 @@ fn main() {
     assert_eq(f64_to(f64_round_half_away(f64_parse("-2.5"))), 0 - 3, "round -2.5 = -3");
     assert_eq(f64_to(f64_round_half_away(f64_parse("2.4999999999999996"))), 2, "round just below 2.5 = 2");
     assert_eq(f64_to(f64_round_half_away(f64_parse("-0.4"))), 0, "round -0.4 = 0");
+    assert_eq(f64_round_half_away(f64_neg(half)), f64_neg(f64_from(1)), "round -0.5 = -1");
+    assert_eq(f64_round_half_away(f64_parse("-0.4")), 0x8000000000000000, "round -0.4 is -0.0, as in Rust");
+    assert_eq(f64_round_half_away(0x8000000000000000), 0x8000000000000000, "round -0.0 is -0.0");
     ok(f64_is_nan(f64_round_half_away(nan)), "round NaN = NaN");
     ok(f64_is_inf(f64_round_half_away(inf)), "round Inf = Inf");
+
+    # --- The two remainders: f64_rem truncates and is exact, f64_floor_mod floors and rounds ---
+    var turn = f64_from(360);
+    assert_eq(f64_rem(f64_from(0 - 370), turn), f64_from(0 - 10), "f64_rem(-370, 360) = -10");
+    assert_eq(f64_rem(f64_from(370), f64_from(0 - 360)), f64_from(10), "f64_rem(370, -360) = 10");
+    # 1 % 0.1 in Rust is 0.09999999999999995: 1 / 0.1 rounds to 10, and 9 is the true quotient.
+    assert_eq(f64_rem(f64_from(1), f64_parse("0.1")), 0x3FB9999999999996, "f64_rem(1, 0.1) is exact");
+    ok(f64_is_nan(f64_rem(turn, 0)), "f64_rem by 0 is NaN");
+    assert_eq(f64_floor_mod(f64_from(0 - 370), turn), f64_from(350), "f64_floor_mod(-370, 360) = 350");
+    assert_eq(f64_floor_mod(f64_from(370), f64_from(0 - 360)), f64_from(0 - 350),
+        "f64_floor_mod(370, -360) = -350");
+    assert_eq(f64_floor_mod(turn, 0), 0, "f64_floor_mod by 0 is 0");
+    # Linking sankhya leaves the stdlib's own names alone (before 3.5.0 it replaced these).
+    assert_eq(f64_fmod(f64_from(0 - 370), turn), f64_from(0 - 10), "f64_fmod is the stdlib's, truncating");
+    assert_eq(f64_copysign(turn, 0x8000000000000000), f64_neg(turn), "f64_copysign takes -0.0's sign");
 
     # --- shared astro constants initialize ---
     assert_eq(f64_to(J2000_JDN), 2451545, "J2000_JDN=2451545.0");

@@ -95,6 +95,19 @@ fn main() {
     de_err(1, "[100,-3,4,93,9312]", "invalid value: integer `-3`, expected u64", "negative element");
     de_err(1, "[100,3,4,93,\"9312\"]", "invalid type: string \"9312\", expected u64", "string element");
     de_err(1, "[100.5,3,4,93,9312]", "invalid type: floating point `100.5`, expected u64", "float element");
+    # A cell is an i64. serde_json reads the integers above that into a u64, so what refuses them
+    # is sankhya's limit, and the message says so; past 2^64 - 1 serde_json reads a float too.
+    de_err(1, "[10,1,1,1,9223372036854775808]",
+        "invalid value: integer `9223372036854775808`, expected a u64 of at most 9223372036854775807",
+        "element 2^63");
+    de_err(1, "[18446744073709551615,1,1,1,1]",
+        "invalid value: integer `18446744073709551615`, expected a u64 of at most 9223372036854775807",
+        "element 2^64 - 1");
+    de_err(1, "[10,1,1,1,18446744073709551616]",
+        "invalid type: floating point `1.8446744073709552e+19`, expected u64", "element 2^64");
+    var nm_t, nm_v = de_run(1, "[10,1,1,1,9223372036854775807]");
+    ok(is_ok(nm_t), "element 2^63 - 1 decodes");
+    if (is_ok(nm_t) == 1) { assert_eq(nk_product(nm_v), 0x7FFFFFFFFFFFFFFF, "and keeps its value"); }
     # No arithmetic re-check: the steps decode as given.
     var nx_t, nx_v = de_run(1, "[10,1,1,1,1]");
     ok(is_ok(nx_t), "inconsistent steps decode");
@@ -105,6 +118,14 @@ fn main() {
     de_err(2, "[[1],2]", "invalid type: integer `2`, expected a sequence", "integer row");
     de_err(2, "[[1],[1,-1]]", "invalid value: integer `-1`, expected u64", "negative cell");
     de_err(2, "[[1],[1,true]]", "invalid type: boolean `true`, expected u64", "boolean cell");
+    de_err(2, "[[1],[1,9223372036854775808]]",
+        "invalid value: integer `9223372036854775808`, expected a u64 of at most 9223372036854775807",
+        "cell 2^63");
+    var mm_t, mm_v = de_run(2, "[[9223372036854775807]]");
+    ok(is_ok(mm_t), "cell 2^63 - 1 decodes");
+    if (is_ok(mm_t) == 1) {
+        assert_eq(vec_get(vec_get(mm_v, 0), 0), 0x7FFFFFFFFFFFFFFF, "and keeps its value");
+    }
     # Rows are not checked against Pingala's triangle.
     var mx_t, mx_v = de_run(2, "[[7,8],[]]");
     ok(is_ok(mx_t), "non-triangle rows decode");

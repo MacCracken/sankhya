@@ -7,8 +7,8 @@ historical calendars, and archaeoastronomy for AGNOS.
 
 - **Type**: Cyrius library (ported from Rust v2.0.0; the Rust source is in git at tag `2.0.0`)
 - **License**: GPL-3.0-only
-- **Compiler**: Cyrius 6.7.18 — pinned in `cyrius.cyml` `[package].cyrius`
-- **Version**: SemVer 3.4.0 — `VERSION` at the project root is the source of truth
+- **Compiler**: Cyrius 6.7.24 — pinned in `cyrius.cyml` `[package].cyrius`
+- **Version**: SemVer 3.5.0 — `VERSION` at the project root is the source of truth
   (`cyrius.cyml` derives it via `${file:VERSION}`); do not inline the number elsewhere
 - **Consumers**: hisab (higher mathematics, as an optional companion), and the wider AGNOS
   ecosystem needing historical/ancient computations, calendar systems, or archaeoastronomy
@@ -18,8 +18,8 @@ historical calendars, and archaeoastronomy for AGNOS.
 | Module | Contents |
 |--------|----------|
 | `error` | `SankhyaError` codes + `SkErr {code, msg}` record (message-preserving), `sk_fail`/`sk_result_code`, `sk_err_to_str` display text (JSON in `serial_error`) |
-| `util` | Euclidean `rem_euclid`/`div_euclid`/`int_abs`, string case helpers, `vec_sort` |
-| `f64_util` | `f64_fmod`/`f64_approx_eq`/NaN·Inf guards, shared `J2000_JDN`/`JULIAN_YEAR_DAYS` |
+| `util` | Euclidean `rem_euclid`/`div_euclid`/`int_abs`, string case helpers, `sk_vec_sort`, static storage for the tables kept between calls (`_sk_keep_*`) |
+| `f64_util` | `f64_rem`/`f64_floor_mod`/`f64_round_half_away`/`f64_approx_eq`, Display text for messages, shared `J2000_JDN`/`JULIAN_YEAR_DAYS` |
 | `mayan` | Vigesimal numbers, Long Count, Tzolkin, Haab, Calendar Round, Venus tables |
 | `babylonian` | Sexagesimal numbers, Saros cycle, reciprocals, Plimpton 322, Heron's sqrt |
 | `egyptian` | Unit fractions, doubling multiplication, division, stellar decans, Sothic cycle |
@@ -83,6 +83,11 @@ historical calendars, and archaeoastronomy for AGNOS.
 - **Self-contained modules** — no `include` lines in any `src/*.cyr` listed in `[lib].modules`
   (the distlib bundler strips them; stdlib/deps resolve from the consumer's `[deps]`). Only
   `lib.cyr` (last) and `.tcyr`/`.bcyr` test files carry includes.
+- **Nothing kept between calls lives on the heap.** A table that is built on first use and held in
+  a global is copied to static storage (`_sk_keep_*` in `util`), because `alloc_reset()` and a
+  caller's `alloc_push()` scope both take heap memory back. A table that a dependency keeps on the
+  heap is read once and copied (`_sk_keep_signs`), never held. Add its reader to
+  `tests/tcyr/kept_tables.tcyr`.
 - **Never skip benchmarks** — the CSV history is the proof.
 
 ## Toolchain

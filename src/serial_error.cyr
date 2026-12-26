@@ -11,6 +11,7 @@
 # sk_json_* / sk_de_* helpers of serial_util.cyr.
 
 var _sk_err_names = 0;
+var _sk_err_names_room[3 + 3 * 6];
 
 # The JSON kind names of the SankhyaError codes, as a vec of Strs in code order from
 # SKE_INVALID_DATE (index 0 is code 1).
@@ -24,7 +25,7 @@ fn sk_err_kind_names() {
         vec_push(v, str_from("OverflowError"));
         vec_push(v, str_from("ComputationError"));
         vec_push(v, str_from("DeserializeError"));
-        _sk_err_names = v;
+        _sk_err_names = _sk_keep_names(&_sk_err_names_room, 6, v);
     }
     return _sk_err_names;
 }

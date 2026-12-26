@@ -17,10 +17,11 @@
 #
 # Decoding (3.2.0) returns a Result as serde_json::from_str did: Ok(value) or
 # Err(SKE_DESERIALIZE) with serde's message (the sk_de_* helpers in serial_util.cyr).
-# Every number is a u64 (a negative is "invalid value: integer `-1`, expected u64"; the
-# port's i64 cells cap it at i64::MAX). The tuple must be an array of exactly 5: a short
-# one is "invalid length N, expected a tuple of size 5", a long one serde_json's
-# "trailing characters".
+# Every number is a u64 (a negative is "invalid value: integer `-1`, expected u64"). The port's
+# cells are i64, so an integer above i64::MAX, which serde_json takes, is refused: "invalid
+# value: integer `9223372036854775808`, expected a u64 of at most 9223372036854775807".
+# The tuple must be an array of exactly 5: a short one is "invalid length N, expected a tuple
+# of size 5", a long one serde_json's "trailing characters".
 #
 # Self-contained: NO include lines. Resolves stdlib (str_builder_*, vec_*,
 # bayan_json_v_*) and the vedic module accessors from the consumer's [deps].
@@ -58,7 +59,7 @@ fn _nkj_elem(arr, n, i) {
         str_builder_add_cstr(sb, ", expected a tuple of size 5");
         return sk_de_fail(str_builder_build(sb));
     }
-    return sk_de_int(bayan_json_v_arr_get(arr, i), 0, SK_I64_MAX, "u64");
+    return sk_de_u64(bayan_json_v_arr_get(arr, i));
 }
 
 # Deserialize a NikhilamSteps record from a bayan array node (the [b,da,db,cr,pr] array
@@ -136,7 +137,7 @@ fn meru_from_json(v) {
         var m = bayan_json_v_arr_len(rowv);
         var j = 0;
         while (j < m) {
-            var cell = sk_de_int(bayan_json_v_arr_get(rowv, j), 0, SK_I64_MAX, "u64")?;
+            var cell = sk_de_u64(bayan_json_v_arr_get(rowv, j))?;
             vec_push(row, cell);
             j = j + 1;
         }

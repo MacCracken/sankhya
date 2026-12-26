@@ -1,0 +1,73 @@
+# kept_numerals.tcyr — sankhya's numerals once the program has started a thread (3.5.0).
+#
+# varna builds its numeral tables with alloc() and keeps them in its own globals. sankhya has
+# them built from cyrius's freelist through alloc_push(), which refuses for good once a thread
+# has started, a joined one included. varna's tables are then on the heap, and alloc_reset()
+# takes them back. sankhya reads copies of its own, so its numerals must not notice.
+#
+# A suite of its own, because a table is built once in a process, and kept_tables builds them all
+# in scopes. Starting a thread sets the standard library's _threads_active before the thread runs,
+# and joining it does not clear it. The flag is set by hand here: lib/thread.cyr is not among the
+# modules sankhya declares, and the flag is how alloc() and alloc_push() tell.
+include "src/lib.cyr"
+
+# The Str of an Ok as a C string, or the message of an Err.
+fn kn_text(t, v) {
+    if (is_ok(t) == 1) { return str_cstr(v); }
+    return str_cstr(sk_err_msg(v));
+}
+
+# Every numeral that sankhya writes with varna's signs, against the text written out here.
+# when says which reading of them this is.
+fn kn_numerals(when) {
+    println(when);
+    var ct, cv = to_cuneiform(424000);     # 1, 57, 46, 40 in base 60
+    assert_streq(kn_text(ct, cv), "𒐕·𒌍𒌋𒌋𒐛·𒌍𒌋𒐚·𒌍𒌋", "to_cuneiform");
+    assert_streq(str_cstr(to_devanagari_digits(1234567890)), "१२३४५६७८९०", "to_devanagari_digits");
+    assert_streq(str_cstr(katapayadi_encode_devanagari(9876543210)), "ञ क ख ग घ ङ च छ ज झ",
+      "katapayadi_encode_devanagari");
+    var ht, hv = to_hieroglyphic(1111111);
+    assert_streq(kn_text(ht, hv), "𓁨𓆐𓂭𓆼𓍢𓎆𓏺", "to_hieroglyphic");
+    var rt, rv = to_unicode_rods(12345);
+    assert_streq(kn_text(rt, rv), "𝍠𝍪𝍢𝍬𝍤", "to_unicode_rods");
+    var gt, gv = to_greek_numeral(358);
+    assert_streq(kn_text(gt, gv), "τνη", "to_greek_numeral");
+    var it, iv = isopsephy("χξϛ");
+    if (is_ok(it) == 0) { iv = 0 - 1; }
+    assert_eq(iv, 666, "isopsephy");
+    return 0;
+}
+
+# A table of varna's own that is built in a scope, then sankhya's numerals after a thread.
+fn main() {
+    alloc_init();
+
+    # Before a thread starts, the freelist is to be had, and a table of varna's that is asked for
+    # as sankhya asks is good after the scope. This one is none of those that sankhya reads.
+    var al = arena_allocator_growable(65536);
+    alloc_push(al);
+    assert_streq(numerals_char_for(_sk_from_varna(&gematria_hebrew), 400), "ת", "tav is 400");
+    var other = alloc(4096);
+    assert_neq(other, 0, "the scope serves everything else");
+    var used = alloc_scope_used();
+    alloc_pop();
+    reset_via(al);
+    memset(alloc_via(al, used), 0xA5, used);
+    assert_streq(numerals_char_for(gematria_hebrew(), 400), "ת", "and still is after the scope");
+
+    _threads_active = 1;
+    assert_eq(alloc_push(al), 0 - 1, "no scope opens once a thread has started");
+
+    kn_numerals("first use, after a thread:");
+    var heap = alloc_used();
+    alloc_reset();
+    var fill = alloc(heap);
+    assert_neq(fill, 0, "the heap is taken back");
+    memset(fill, 0xA5, heap);
+    kn_numerals("again, after alloc_reset():");
+
+    return assert_summary();
+}
+
+var rc = main();
+syscall(SYS_EXIT, rc);

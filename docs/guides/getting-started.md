@@ -6,8 +6,8 @@
 cyrius lib sync                                # vendor the folded stdlib into lib/
 cyrius deps                                    # resolve sibling deps (varna/itihas/avatara)
 cyrius build src/main.cyr build/sankhya        # compile the smoke test
-./build/sankhya                                # -> sankhya 3.4.0 (cyrius port)
-cyrius test tests/tcyr                         # run all 35 suites -> "35 passed, 0 failed"
+./build/sankhya                                # -> sankhya 3.5.0 (cyrius port)
+cyrius test tests/tcyr                         # run all 37 suites -> "37 passed, 0 failed"
 cyrius bench tests/sankhya.bcyr                # run the 24 benchmarks
 cyrius distlib                                 # rebuild dist/sankhya.cyr for consumers
 ```
@@ -19,8 +19,9 @@ cyrius distlib                                 # rebuild dist/sankhya.cyr for co
 - `src/lib.cyr` — the aggregator. The **only** src file carrying `include` lines; its order
   is the dependency order and drives `cyrius distlib`.
 - `src/main.cyr` — minimal smoke test only. It does *not* include the library.
-- `tests/tcyr/*.tcyr` — the 35 test suites: one per module and one per serial module, plus
-  `integration`, `adversarial`, `serial_malformed`, `lazy_init` and `usage_examples`.
+- `tests/tcyr/*.tcyr` — the 37 test suites: one per module and one per serial module, plus
+  `integration`, `adversarial`, `serial_malformed`, `lazy_init`, `kept_tables`,
+  `kept_numerals` and `usage_examples`.
 - `tests/foundation.tcyr` — foundation checks; `tests/sankhya.fcyr` — the fuzz harness.
 - `tests/sankhya.bcyr` — benchmarks.
 - `dist/sankhya.cyr` — the bundle consumers include.
@@ -33,7 +34,7 @@ cyrius distlib                                 # rebuild dist/sankhya.cyr for co
 # in your cyrius.cyml
 # [deps.sankhya]
 # git = "https://github.com/MacCracken/sankhya.git"
-# tag = "3.4.0"
+# tag = "3.5.0"
 # modules = ["dist/sankhya.cyr"]
 ```
 

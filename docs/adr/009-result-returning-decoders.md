@@ -28,7 +28,9 @@ Decoding follows what serde's derive did for the Rust type:
 - **Structs** must be JSON objects, and every non-`Option` field must be present. Unknown
   keys are ignored.
 - **Integers** must be JSON integers in the range of the Rust field type (`u8`, `u32`, `i64`,
-  …). A float is the wrong type even when it is integral.
+  …). A float is the wrong type even when it is integral. A cell here is an i64, so the `u64`
+  cells of the Nikhilam steps and of Meru Prastara end at 2^63 − 1; from 3.5.0 a larger one is
+  refused with a message that names this limit, not as a value that is no `u64`.
 - **f64** fields accept integers and floats. `null` is an Err, because serde_json writes NaN
   and ±Inf as `null` and cannot read them back either.
 - **Option** fields are `None` when the key is missing or `null`.
@@ -40,7 +42,8 @@ Decoding follows what serde's derive did for the Rust type:
 Messages use serde's wording (`missing field \`year\``, `unknown variant \`Foo\`, expected one
 of …`, `invalid type: floating point \`1.5\`, expected u8`, `invalid value: integer \`-5\`,
 expected u8`). They lack serde_json's ` at line L column C` suffix, because bayan's value tree
-keeps no positions.
+keeps no position for most values (none at all when this was decided; numbers have one at
+cyrius 6.7.24).
 
 The shared helpers (`sk_de_*`) live in `serial_util.cyr`. Each decoder is a short chain of
 `?`, so a nested field's error propagates unchanged.

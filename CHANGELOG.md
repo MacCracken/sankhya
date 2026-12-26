@@ -7,6 +7,142 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.5.0] — 2026-12-24
+
+**What sankhya keeps between calls no longer sits on the heap, where the calling program could
+take it back, and binaries are much smaller.** Cyrius moves 6.7.18 → 6.7.24. The library now
+builds for agnos and Windows. "3.4.0" below means that release as it was built, with cyrius
+6.7.18. 37 suites: 2,591 assertions (3.4.0 had 35 and 2,332), plus 52 in
+`tests/foundation.tcyr` (40), 0 failed.
+
+| Measure | 3.4.0 | 3.5.0 |
+|---|---|---|
+| Smoke binary, `CYRIUS_DCE=1` | 859,032 B | 41,664 B |
+| A program that converts one Gregorian date, `CYRIUS_DCE=1` | 904,784 B | 70,696 B |
+| A program that correlates a date, encodes and decodes it, `CYRIUS_DCE=1` | 1,097,296 B | 288,304 B |
+
+### Changed
+
+- ⚠ **`f64_fmod` is the standard library's now: exact, and truncating like C's `fmod`.** cyrius
+  6.7.21 added the name. sankhya had a function of its own under it, which floored, and a second
+  definition of a name serves the whole program: every caller of `f64_fmod` in a program that
+  linked sankhya got the flooring one.
+  - sankhya's is called **`f64_floor_mod`** and is otherwise unchanged. A program that called it
+    through sankhya and depends on the flooring renames the call. The two differ where the
+    operands have opposite signs (−370 by 360 is 350 floored, −10 truncated), and in the last
+    bits where the quotient rounds.
+  - Nothing inside sankhya called the flooring one.
+- ⚠ **`f64_copysign`, `f64_is_nan` and `f64_is_finite` are the standard library's too**, for the same
+  reason; sankhya no longer defines them. `f64_copysign` now takes the sign of −0.0 and of a
+  NaN, which sankhya's ignored. The other two answer as before.
+- **`f64_rem` and `f64_round_half_away` call the standard library**, instead of code of their own.
+  - `f64_rem` gives the same bits: compared on 17 million pairs, subnormals, infinities and
+    NaNs among them.
+  - `f64_round_half_away(-0.0)` is −0.0, as in Rust; it was 0.0.
+- **Toolchain and dependencies:** cyrius 6.7.18 → 6.7.24, varna 2.6.0 → 2.7.0, itihas 2.7.0 →
+  2.7.1, avatara 2.17.0 → 2.17.1.
+  - **A consumer of `dist/sankhya.cyr` needs cyrius 6.7.21 or later** and moves its pin together
+    with the tag. On 6.7.20 the build stops at undefined functions.
+  - `freelist` joins the standard-library modules that sankhya names.
+- **agnos and Windows:** the library builds for both. 3.4.0 stopped there on two system-call names
+  in itihas's HTTP client that neither target has; itihas 2.7.1 repaired it. All 37 suites and
+  `tests/foundation.tcyr` pass on aarch64 under qemu, on agnos under mirshi and on Windows under
+  wine; none of them has run on its own hardware or kernel. CI now builds all three.
+- **The LICENSE notice says version 3 only**, as the manifest and the README always did.
+  CONTRIBUTING says GPL-3.0-only as well.
+- **The roadmap's 3.5.x line is open, and its size goal is met.** Since 6.7.21, cyrius leaves out of
+  a DCE binary the library tables that the program does not read, so the thin bayan bundle and the
+  numerals-only varna bundle have nothing left to save. The horizontal rod glyphs still wait on
+  varna, and the duplicate `xalloc` on itihas and avatara.
+
+### Fixed
+
+- **A name, a month length, a star or a numeral could be read from memory that no longer held
+  it.** sankhya builds its tables on first use and holds them in globals, but they were on the
+  heap. A program can take the heap back:
+  - `alloc_reset()` takes all of it, on any cyrius release;
+  - `alloc_push()`, new in cyrius 6.7.19, routes every allocation, the library's own included,
+    into memory of the caller's, which the caller reuses when its scope is over.
+
+  From then on the library read whatever the program had written there. In 3.4.0,
+  `gregorian_month_name(3)` is "April" before `alloc_reset()` and "?" after it. 3.4.0's source built
+  with cyrius 6.7.24 gives the same two answers before and after a scope whose memory the program
+  has written over. Other tables stop the program: the Devanagari digits end in a crash, and the
+  list of decans in `vec: index out of bounds`.
+  - **The repair:** each finished table is copied into a static array beside its global. All of
+    them together are 19,216 bytes. The headers of the strings in them are copied too.
+  - **varna's tables:** varna 2.7.0 keeps its numeral and transliteration tables the same way.
+    sankhya now reads each of the six it uses once and copies the signs it needs, so its numerals
+    hold as well, also in a program that has started a thread, where `alloc_push()` no longer
+    works.
+  - **What is left is varna's.** A program that calls varna itself, and takes back the memory that
+    varna's table is in, gets varna's fault, and so does sankhya if it first asks for that table
+    afterwards. Where it can, sankhya has varna build its tables from cyrius's freelist, which
+    neither call reaches.
+- **Integers from 2^63 to 2^64 − 1 are described as integers.** The JSON reader of cyrius 6.7.24
+  reads them, where 6.7.18's refused the document. A field of a smaller type refuses them with
+  serde_json's message (``invalid value: integer `9223372036854775808`, expected i64``), and a
+  field that takes a float takes them.
+  - `nikhilam_from_json` and `meru_from_json` read `u64` numbers. serde_json accepts all of these
+    integers there; sankhya keeps a number in an i64 and cannot, and says so: ``invalid value:
+    integer `9223372036854775808`, expected a u64 of at most 9223372036854775807``.
+- **A float in a decode message is written as serde_json writes it:** `1e-6` and
+  `1.8446744073709552e+19`, where 3.4.0 wrote `0.000001` and `18446744073709552000.0`. The JSON
+  that sankhya writes is as before.
+- **`CC_SIZE` and `CE_SIZE` are `CC_RECORD_SIZE` and `CE_RECORD_SIZE`.** mabda and yukti have
+  constants of the old names with other values, and the last definition serves the whole program.
+  With yukti's last, sankhya would have asked for 16 bytes for a 24-byte cycle record.
+- **Nine comments said that a name lookup aborts on an index outside its table.** It has
+  answered "?" since 3.1.3. Three test headers called compiler warnings expected that no longer
+  appear, and ADR-009 said that bayan keeps no positions, which it now does for numbers.
+- **The source comments said that the JSON text of every float is serde_json's.** It is not, and
+  they and ADR-011 now say where it differs. sankhya writes no exponent from 1e-6 up to 1e-5 and
+  from 1e16 up to 1e21, and some values get more digits than the shortest text
+  (`791.3344688713551` for 791.334468871355) or another last digit. The output itself has not
+  changed: a finite value reads back to the same f64, as before.
+- **CI: a failed download of the toolchain installer passed as an installed toolchain.** Both
+  workflows piped `curl` into `sh`, and an empty script succeeds. They download it first, with
+  retries, and then run it.
+- **CI: the unit-test step accepted "10 failed"**, because it looked for "0 failed".
+- **Tests:** `tests/sankhya.tcyr`, the fuzz harness and the benchmarks end in `SYS_EXIT` and not in
+  Linux's 60, which is another call on agnos. The `serial_chinese` suite includes the gregorian
+  module it calls, which ends its two compiler warnings.
+
+### Behaviour that comes with the toolchain
+
+- A JSON document is refused when a string holds a raw control byte or bytes that are not UTF-8, and
+  when a number does not fit an f64 (`1e400`, which 3.4.0 read as infinity).
+- An integer above 2^64 − 1 or below −2^63 is a floating-point number, as in serde_json, and so is
+  `-0`. 3.4.0 refused the document for the first two and read `-0` as 0.
+
+### Added
+
+- **`f64_floor_mod(x, y)`**, the flooring remainder under its new name.
+- **`sk_de_u64(node)`** and **`sk_de_invalid_value(node, expected)`**, two more of the decoders'
+  helpers.
+- **`tests/tcyr/kept_tables.tcyr`:** the first use of every table inside scopes, their memory
+  written over, and every table read again; then the same after `alloc_reset()`. Putting any one
+  of the 62 kept tables, lists and records back on the heap fails it.
+- **`tests/tcyr/kept_numerals.tcyr`:** every numeral sankhya writes with varna's signs, first used
+  with the allocator as a started thread leaves it, and read again after `alloc_reset()`.
+
+### Performance
+
+- **Every benchmark is faster, by 16 to 66 %** (minimums of 9 interleaved rounds against 3.4.0, DCE
+  bench binaries).
+  - `serial/mcd_json_roundtrip` 779 → 334 µs, `epoch/correlate` 3.20 → 2.01 µs,
+    `islamic/cubic_newton` 2.71 → 1.52 µs, `greek/sieve_10000` 83.9 → 62.4 µs.
+  - The smallest gain is `persian/jdn_roundtrip_1000`, 618 → 520 ns.
+  - `vedic/katapayadi_devanagari` 1,215 → 408 ns is partly sankhya's own: it looks up its ten
+    consonants once. 3.4.0's source built with the new toolchain and dependencies takes 727 ns.
+  - **The rest comes from the toolchain and its libraries.** That same build of 3.4.0's source is
+    within −4 % and +6 % of 3.5.0 on the other 23. The copies into static storage cost nothing
+    that shows.
+- **`f64_rem` takes 21–24 ns a call,** where sankhya's own code took 61–66 ns on the same toolchain.
+- **The 3.5.0 rows in `bench-history.csv`** hold averages, recorded with other work on the host (load
+  about 13 on 16 threads). They carry `99f61cd`, because they were recorded before the 3.5.0
+  commit.
+
 ## [3.4.0] — 2026-12-01
 
 **Heliacal risings now agree with the dated record, star positions in the past and future

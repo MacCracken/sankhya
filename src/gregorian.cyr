@@ -66,11 +66,11 @@ enum GregorianMonth {
 }
 
 # Days in each month of a common (non-leap) Gregorian year, by 0-based index.
-# [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]. Built lazily (§8a idiom).
-var _greg_mdays = 0;
+# [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]. Filled on first use.
+var _greg_mdays[12];
 var _greg_mdays_done = 0;
-fn _build_greg_mdays() {
-    var a = alloc(12 * 8);
+fn _fill_greg_mdays() {
+    var a = &_greg_mdays;
     store64(a + 0 * 8, 31);
     store64(a + 1 * 8, 28);
     store64(a + 2 * 8, 31);
@@ -83,21 +83,22 @@ fn _build_greg_mdays() {
     store64(a + 9 * 8, 31);
     store64(a + 10 * 8, 30);
     store64(a + 11 * 8, 31);
-    return a;
+    return 0;
 }
 # Common-year days in Gregorian month idx (0 = January .. 11 = December); February is 28 (leap
-# handling is the caller's, via gregorian_is_leap). Lazily built raw table; no bounds check.
+# handling is the caller's, via gregorian_is_leap). A raw table, filled on first use; no bounds check.
 #must_use
 fn greg_month_length(idx) {
     if (_greg_mdays_done == 0) {
-        _greg_mdays = _build_greg_mdays();
+        _fill_greg_mdays();
         _greg_mdays_done = 1;
     }
-    return load64(_greg_mdays + idx * 8);
+    return load64(&_greg_mdays + idx * 8);
 }
 
 # Month name table (serde identifier == Display string for Gregorian months).
 var _greg_names = 0;
+var _greg_names_room[3 + 3 * 12];
 var _greg_names_done = 0;
 fn _build_greg_names() {
     var v = vec_new();
@@ -120,7 +121,7 @@ fn _build_greg_names() {
 #must_use
 fn gregorian_month_names() {
     if (_greg_names_done == 0) {
-        _greg_names = _build_greg_names();
+        _greg_names = _sk_keep_names(&_greg_names_room, 12, _build_greg_names());
         _greg_names_done = 1;
     }
     return _greg_names;

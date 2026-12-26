@@ -40,14 +40,14 @@ cyrius deps
 # Build + run the CLI smoke test
 cyrius build src/main.cyr build/sankhya && ./build/sankhya
 
-# Run the full test suite (35 suites under tests/tcyr/) → "35 passed, 0 failed"
+# Run the full test suite (37 suites under tests/tcyr/) → "37 passed, 0 failed"
 cyrius test tests/tcyr
 
 # Run the benchmarks (24 benches)
 cyrius bench tests/sankhya.bcyr
 ```
 
-Requires Cyrius 6.7.18 (`cyriusly install 6.7.18`) — pinned in `cyrius.cyml`.
+Requires Cyrius 6.7.24 (`cyriusly install 6.7.24`) — pinned in `cyrius.cyml`.
 
 ### Use as a dependency
 
@@ -82,15 +82,15 @@ var r = main();
 syscall(SYS_EXIT, r);
 ```
 
-Add `sankhya` to your `cyrius.cyml` `[deps]`, and ensure the bundle's folded stdlib deps (`bayan`, `sakshi`, `math`, `ganita`, `net`, `http`) are in your `[deps].stdlib` — the bundle's logging init resolves `SK_INFO` from `sakshi`.
+Add `sankhya` to your `cyrius.cyml` `[deps]`, and ensure the bundle's folded stdlib deps (`bayan`, `sakshi`, `math`, `ganita`, `freelist`, `net`, `http`) are in your `[deps].stdlib` — the bundle's logging init resolves `SK_INFO` from `sakshi`.
 
 ## Integrations (always-on)
 
 | Dependency | Version | Provides |
 |-----------|---------|----------|
-| `varna` | 2.6.0 | Script rendering: cuneiform, hieroglyphic, Devanagari, Greek alphabetic, CJK rod numerals |
-| `itihas` | 2.7.0 | Historical context — eras, civilizations, events on `MultiCalendarDate`, with their JSON decoders |
-| `avatara` | 2.17.0 | Saptarishi archetype profiles on `MultiCalendarDate`; sankhya takes its `dist/avatara-json.cyr` bundle (profile JSON codec) |
+| `varna` | 2.7.0 | Script rendering: cuneiform, hieroglyphic, Devanagari, Greek alphabetic, CJK rod numerals |
+| `itihas` | 2.7.1 | Historical context — eras, civilizations, events on `MultiCalendarDate`, with their JSON decoders |
+| `avatara` | 2.17.1 | Saptarishi archetype profiles on `MultiCalendarDate`; sankhya takes its `dist/avatara-json.cyr` bundle (profile JSON codec) |
 | `bayan` | stdlib | JSON serialize + round-trip parse (replaces serde / serde_json) |
 | `sakshi` | stdlib | Structured logging (replaces tracing) |
 | `math` + `ganita` | stdlib | f64 constants + extended math (pow / hypot / asin / acos / atan2 / sinh / cosh) for astro |
@@ -102,11 +102,11 @@ In the Rust crate `varna`, `itihas`, and `avatara` were optional Cargo features 
 Ported from the Rust sankhya 2.0.0 crate (9,857 lines, 17 files) to Cyrius at 3.0.0. The Rust source is in git at the `2.0.0` tag (`git show 2.0.0:src/<module>.rs`). It stayed in the tree as `rust-old/` through 3.3.0. The port carries every capability of that crate. Values are checked against primary sources, not against the Rust, and ADR-007 to ADR-011 record where sankhya's behaviour differs from it. Current line, suite and assertion counts are in [docs/development/state.md](docs/development/state.md).
 
 - **Modules** — 15 domain modules (`mayan`, `babylonian`, `egyptian`, `vedic`, `chinese`, `greek`, `roman`, `islamic`, `gregorian`, `coptic`, `persian`, `hebrew`, `aztec`, `astro`, `epoch`) over a foundation layer (`error`, `util`, `f64_util`, `logging`), plus a per-module `serial_*.cyr` JSON layer, the `lib.cyr` aggregator, and `main.cyr`.
-- **Tests** — every Rust test has a Cyrius counterpart: each module's `#[cfg(test)]` suite, `tests/integration.rs` and `tests/adversarial.rs`. The 35 `.tcyr` suites under `tests/tcyr/` (plus `tests/foundation.tcyr`) add serial round-trip, malformed-JSON, lazy-init and usage-example suites, and `tests/sankhya.fcyr` is a fuzz harness. `cyrius test tests/tcyr` reports **35 passed, 0 failed**.
+- **Tests** — every Rust test has a Cyrius counterpart: each module's `#[cfg(test)]` suite, `tests/integration.rs` and `tests/adversarial.rs`. The 37 `.tcyr` suites under `tests/tcyr/` (plus `tests/foundation.tcyr`) add serial round-trip, malformed-JSON, lazy-init, kept-table, kept-numeral and usage-example suites, and `tests/sankhya.fcyr` is a fuzz harness. `cyrius test tests/tcyr` reports **37 passed, 0 failed**.
 - **Benchmarks** — 24 benches in `tests/sankhya.bcyr`: the 16 Rust criterion benches, plus `coptic`, `aztec`, the serial round trip, two searches and three varna renderers.
 - **Consumer bundle** — `dist/sankhya.cyr`, regenerated via `cyrius distlib`.
-- **Deps** — `bayan` (JSON, replaces serde / serde_json, full round-trip), `sakshi` (logging, replaces tracing), and `math` + `ganita` (f64 / extended math) are folded stdlib; `varna` 2.6.0, `itihas` 2.7.0, and `avatara` 2.17.0 are git-tagged sibling deps, always-on for full parity; `net` / `http` come in transitively to satisfy itihas's bundled hoosh HTTP client (unused by sankhya).
-- **Version** — `VERSION` holds `3.4.0`; `cyrius.cyml` derives it via `${file:VERSION}`.
+- **Deps** — `bayan` (JSON, replaces serde / serde_json, full round-trip), `sakshi` (logging, replaces tracing), and `math` + `ganita` (f64 / extended math) are folded stdlib; `varna` 2.7.0, `itihas` 2.7.1, and `avatara` 2.17.1 are git-tagged sibling deps, always-on for full parity; `net` / `http` come in transitively to satisfy itihas's bundled hoosh HTTP client (unused by sankhya).
+- **Version** — `VERSION` holds `3.5.0`; `cyrius.cyml` derives it via `${file:VERSION}`.
 
 ### Cyrius idioms
 
@@ -118,9 +118,10 @@ Ported from the Rust sankhya 2.0.0 crate (9,857 lines, 17 files) to Cyrius at 3.
 
 ## Requirements
 
-- Cyrius 6.7.18 (`cyriusly install 6.7.18`) — pinned in `cyrius.cyml`.
-- Folded stdlib: `string`, `fmt`, `alloc`, `vec`, `str`, `syscalls`, `io`, `args`, `assert`, `result`, `tagged`, `fnptr`, `hashmap`, `math`, `ganita`, `bayan`, `sakshi`, `bench`, `net`, `http`.
-- Sibling deps (git-tagged, always-on): `varna` 2.6.0, `itihas` 2.7.0, `avatara` 2.17.0 (`dist/avatara-json.cyr`).
+- Cyrius 6.7.24 (`cyriusly install 6.7.24`) — pinned in `cyrius.cyml`. The bundle needs 6.7.21 or later.
+- Targets: x86_64 Linux, where CI runs everything. CI also builds the library for aarch64 Linux, agnos and Windows.
+- Folded stdlib: `string`, `fmt`, `alloc`, `vec`, `str`, `syscalls`, `io`, `args`, `assert`, `result`, `tagged`, `fnptr`, `hashmap`, `freelist`, `math`, `ganita`, `bayan`, `sakshi`, `bench`, `net`, `http`.
+- Sibling deps (git-tagged, always-on): `varna` 2.7.0, `itihas` 2.7.1, `avatara` 2.17.1 (`dist/avatara-json.cyr`).
 
 ## License
 

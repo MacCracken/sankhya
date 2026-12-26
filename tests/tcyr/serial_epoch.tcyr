@@ -9,9 +9,8 @@
 #
 # stdlib + the itihas/avatara/varna dist bundles are auto-resolved via cyrius.cyml
 # [deps]. lib.cyr pulls in the foundation + every calendar module + epoch;
-# serial_util.cyr + serial_epoch.cyr add the (de)serializers. (Duplicate-fn
-# warnings for str_lower/str_upper/vec_sort and undefined sockaddr_in /
-# _http_parse_response from the itihas bundle are expected & harmless.)
+# serial_util.cyr + serial_epoch.cyr add the (de)serializers. (The one expected
+# duplicate-fn warning is xalloc, which the itihas and avatara bundles both define.)
 include "src/lib.cyr"
 include "src/serial_util.cyr"
 include "src/serial_epoch.cyr"
@@ -581,6 +580,20 @@ fn test_de_calendar_date() {
     cd_err("{\"Jdn\":2451545.0,\"Gregorian\":{\"year\":2000,\"month\":\"January\",\"day\":1}}",
         "invalid value: map, expected map with a single key", "cd two keys");
     cd_err("{}", "invalid value: map, expected map with a single key", "cd no keys");
+    # Integers from 2^63 to 2^64 - 1 are integers to serde_json as well, and above every field's
+    # range; past 2^64 - 1 it reads a float.
+    cd_err("{\"Hebrew\":{\"year\":9223372036854775808,\"month\":\"Nisan\",\"day\":1}}",
+        "invalid value: integer `9223372036854775808`, expected i64", "cd year 2^63");
+    cd_err("{\"Hebrew\":{\"year\":1,\"month\":\"Nisan\",\"day\":18446744073709551615}}",
+        "invalid value: integer `18446744073709551615`, expected u8", "cd day 2^64 - 1");
+    cd_err("{\"Hebrew\":{\"year\":18446744073709551616,\"month\":\"Nisan\",\"day\":1}}",
+        "invalid type: floating point `1.8446744073709552e+19`, expected i64", "cd year 2^64");
+    cd_err("{\"Hebrew\":{\"year\":0.000001,\"month\":\"Nisan\",\"day\":1}}",
+        "invalid type: floating point `1e-6`, expected i64", "cd year 1e-6");
+    cd_err("{\"Hebrew\":{\"year\":-0,\"month\":\"Nisan\",\"day\":1}}",
+        "invalid type: floating point `-0.0`, expected i64", "cd year -0");
+    cd_err("{\"Hebrew\":{\"year\":1,\"month\":18446744073709551615,\"day\":1}}",
+        "invalid type: integer `18446744073709551615`, expected variant identifier", "cd month 2^64 - 1");
 
     # Ok paths: an integer Jdn reads as f64; unknown payload keys are ignored, no validation.
     var j_t, j_v = calendar_date_from_json(sk_json_parse(str_from("{\"Jdn\":2451545}")));
@@ -588,6 +601,9 @@ fn test_de_calendar_date() {
     var jd = result_unwrap(j_t, j_v);
     assert_eq(cdv_tag(jd), CDT_JDN, "cd integer Jdn tag");
     assert_eq(cdv_val(jd), f64_from(2451545), "cd integer Jdn reads as f64");
+    var u_t, u_v = calendar_date_from_json(sk_json_parse(str_from("{\"Jdn\":9223372036854775808}")));
+    ok(is_ok(u_t), "cd integer Jdn of 2^63 decodes");
+    if (is_ok(u_t) == 1) { assert_eq(cdv_val(u_v), 0x43E0000000000000, "and is 2^63 as an f64"); }
     var x_js = str_from("{\"Gregorian\":{\"year\":2000,\"month\":\"May\",\"day\":40,\"x\":1}}");
     var x_t, x_v = calendar_date_from_json(sk_json_parse(x_js));
     ok(is_ok(x_t), "cd unknown payload key ignored, day 40 decodes");

@@ -2,8 +2,8 @@
 #
 # stdlib + the itihas/avatara/varna dist bundles are auto-resolved by the build
 # tool via cyrius.cyml [deps]. lib.cyr pulls in the foundation + all 14 calendar
-# modules; epoch.cyr builds on them. (Duplicate-fn warnings for
-# str_lower/str_upper/vec_sort from the itihas bundle are expected & harmless.)
+# modules; epoch.cyr builds on them. (The one expected duplicate-fn warning is
+# xalloc, which the itihas and avatara bundles both define.)
 include "src/lib.cyr"
 include "src/epoch.cyr"
 

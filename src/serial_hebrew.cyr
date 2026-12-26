@@ -41,13 +41,14 @@ fn hebrewmonth_from_name(name) {
 # Lazily built vec of the 14 HebrewMonth serde identifiers (Tishrei .. Elul, "AdarI"/"AdarII"),
 # in discriminant order, for sk_de_variant. Shares hebrewmonth_name's Strs; do not mutate.
 var _hbj_month_names = 0;
+var _hbj_month_names_room[3 + 14];
 
 fn _hbj_months() {
     if (_hbj_month_names == 0) {
         var v = vec_new();
         var i = 0;
         while (i < 14) { vec_push(v, hebrewmonth_name(i)); i = i + 1; }
-        _hbj_month_names = v;
+        _hbj_month_names = _sk_keep_vec(&_hbj_month_names_room, 14, v);
     }
     return _hbj_month_names;
 }

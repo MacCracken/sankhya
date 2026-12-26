@@ -36,19 +36,21 @@
 enum RomanMax { MAX_VALUE = 3999; }
 
 # --- ROMAN_TABLE: parallel arrays (value, symbol), descending -----------------
-# Built lazily on first use (needs alloc_init()); the Rust const was
+# Filled on first use; the Rust const was
 # &[(u32,&str)] of 13 entries.
 
 var roman_vals = 0;
 var roman_syms = 0;
+var _roman_vals_room[13];
+var _roman_syms_room[13];
 var roman_table_done = 0;
 
-# Allocate and fill ROMAN_TABLE: parallel 13-slot arrays roman_vals (i64) and roman_syms
+# Fill ROMAN_TABLE: parallel 13-slot arrays roman_vals (i64) and roman_syms
 # (cstr), descending M=1000, CM=900 .. IV=4, I=1; then mark it built. Returns 0. Call via
 # ensure_roman_table, which builds it only once.
 fn build_roman_table() {
-    roman_vals = alloc(13 * 8);
-    roman_syms = alloc(13 * 8);
+    roman_vals = &_roman_vals_room;
+    roman_syms = &_roman_syms_room;
     store64(roman_vals + 0 * 8, 1000); store64(roman_syms + 0 * 8, "M");
     store64(roman_vals + 1 * 8, 900);  store64(roman_syms + 1 * 8, "CM");
     store64(roman_vals + 2 * 8, 500);  store64(roman_syms + 2 * 8, "D");
@@ -66,7 +68,7 @@ fn build_roman_table() {
     return 0;
 }
 
-# Build the Roman value/symbol table on first use (idempotent; needs alloc_init). Returns 0.
+# Fill the Roman value/symbol table on first use (idempotent). Returns 0.
 fn ensure_roman_table() {
     if (roman_table_done == 0) { build_roman_table(); }
     return 0;

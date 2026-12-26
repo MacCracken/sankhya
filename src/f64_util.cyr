@@ -1,13 +1,15 @@
 # f64_util.cyr — f64 helpers not provided by the cyrius stdlib.
 #
 # Base f64 ops (f64_add/sub/mul/div/sqrt/sin/cos/atan/floor/abs/neg/lt/eq...) are
-# compiler builtins. Constants (F64_PI, F64_TAU, ...) and f64_parse/min/max/clamp
+# compiler builtins. Constants (F64_PI, F64_TAU, ...), f64_parse/min/max/clamp and, from
+# cyrius 6.7.21, f64_fmod, f64_copysign, f64_is_nan, f64_is_finite and f64_round_ties_away
 # come from the `math` stdlib module; the extended transcendentals
-# (f64_pow/hypot/asin/acos/atan2/sinh/cosh/tan) come from `ganita`. Only what
-# neither provides lives here.
+# (f64_pow/hypot/asin/acos/atan2/sinh/cosh/tan) come from `ganita`. Only what neither
+# provides lives here, under names the stdlib does not use: a second definition of a
+# stdlib name serves every caller in the program, whichever it meant.
 
 # 1e-12 as an IEEE-754 double bit pattern (a bare hex literal → no global-init
-# cost, always valid). Used as the near-zero divisor guard in f64_fmod.
+# cost, always valid). Used as the near-zero divisor guard in f64_floor_mod.
 var EPSILON_F64 = 0x3D719799812DEA11;
 
 # Shared astronomical constants (used by BOTH astro and epoch). Extracted here so
@@ -17,125 +19,39 @@ var EPSILON_F64 = 0x3D719799812DEA11;
 var J2000_JDN = f64_from(2451545);
 var JULIAN_YEAR_DAYS = f64_div(f64_from(1461), f64_from(4));
 
-# fmod(x, y) via floor: x - floor(x/y)*y. Returns 0 if |y| < EPSILON.
-# Note: this is floor-based (like hisab); for angle normalization the callers
-# add a full turn when the result is negative, so the [0, turn) result is exact.
-fn f64_fmod(x, y) {
+# x modulo y by the floor, x - floor(x/y)*y, so the result has the sign of y. Returns 0 if
+# |y| < EPSILON. The quotient and the product round, so it is not exact; f64_rem is. This was
+# called f64_fmod until 3.5.0, a name the stdlib has had since cyrius 6.7.21 for the exact
+# truncating remainder.
+#must_use
+fn f64_floor_mod(x, y) {
     if (f64_lt(f64_abs(y), EPSILON_F64) == 1) { return 0; }
     var q = f64_floor(f64_div(x, y));
     return f64_sub(x, f64_mul(q, y));
 }
 
-# Unsigned a <= b on i64 bit patterns: with equal top bits the signed order is the
-# unsigned one; otherwise the operand with the top bit set is the larger.
-fn _f64u_le(a, b) {
-    var at = (a >> 63) & 1;
-    var bt = (b >> 63) & 1;
-    if (at == bt) {
-        if (a <= b) { return 1; }
-        return 0;
-    }
-    if (at == 0) { return 1; }
-    return 0;
-}
-
 # IEEE 754 remainder with truncation, exactly as C fmod and Rust's f64 `%`: x - n*y for
 # the integer n = trunc(x/y), computed without rounding, sign of x. NaN when y is 0 or
-# either input is NaN, or x is infinite. A port of musl's integer-only fmod.
+# either input is NaN, or x is infinite. The stdlib's f64_fmod from 3.5.0; before that a port
+# of musl's integer-only fmod, which gives the same bits.
 #
-# f64_fmod above floors and computes x - floor(x/y)*y in floating point, which rounds.
-# The Rust's double wrap ((x % m) + m) % m therefore came out differently for many
-# negative (pre-J2000) inputs: 154 of 2000 sampled local sidereal times, for example.
-# Every such wrap in src/ uses f64_rem from 3.1.3, which makes it the Rust's bit for bit.
+# f64_floor_mod above rounds. The Rust's double wrap ((x % m) + m) % m therefore came out
+# differently with it for many negative (pre-J2000) inputs: 154 of 2000 sampled local sidereal
+# times, for example. Every such wrap in src/ uses f64_rem from 3.1.3, which makes it the
+# Rust's bit for bit.
 #must_use
-fn f64_rem(x, y) {
-    var ex = (x >> 52) & 0x7FF;
-    var ey = (y >> 52) & 0x7FF;
-    var sx = (x >> 63) & 1;
-    var uxi = x;
-    var uyi = y;
-    if ((uyi << 1) == 0 || f64_is_nan(y) == 1 || ex == 0x7FF) {
-        var xy = f64_mul(x, y);
-        return f64_div(xy, xy);
-    }
-    if (_f64u_le(uxi << 1, uyi << 1) == 1) {
-        if ((uxi << 1) == (uyi << 1)) { return f64_mul(0, x); }
-        return x;
-    }
-    # Normalize both mantissas to an explicit leading bit at 52.
-    var i = 0;
-    if (ex == 0) {
-        i = uxi << 12;
-        while (((i >> 63) & 1) == 0) { ex = ex - 1; i = i << 1; }
-        uxi = uxi << (0 - ex + 1);
-    } else {
-        uxi = uxi & 0x000FFFFFFFFFFFFF;
-        uxi = uxi | 0x0010000000000000;
-    }
-    if (ey == 0) {
-        i = uyi << 12;
-        while (((i >> 63) & 1) == 0) { ey = ey - 1; i = i << 1; }
-        uyi = uyi << (0 - ey + 1);
-    } else {
-        uyi = uyi & 0x000FFFFFFFFFFFFF;
-        uyi = uyi | 0x0010000000000000;
-    }
-    # Long division of the mantissas, one bit per exponent step.
-    while (ex > ey) {
-        i = uxi - uyi;
-        if (i >= 0) {
-            if (i == 0) { return f64_mul(0, x); }
-            uxi = i;
-        }
-        uxi = uxi << 1;
-        ex = ex - 1;
-    }
-    i = uxi - uyi;
-    if (i >= 0) {
-        if (i == 0) { return f64_mul(0, x); }
-        uxi = i;
-    }
-    while (((uxi >> 52) & 1) == 0) { uxi = uxi << 1; ex = ex - 1; }
-    # Rebuild the double: re-bias, or shift down into a subnormal.
-    if (ex > 0) {
-        uxi = uxi - 0x0010000000000000;
-        uxi = uxi | (ex << 52);
-    } else {
-        uxi = uxi >> (0 - ex + 1);
-    }
-    return uxi | (sx << 63);
-}
-
-# copysign(x, y): magnitude of x with the sign of y.
-fn f64_copysign(x, y) {
-    var ax = f64_abs(x);
-    if (f64_lt(y, 0) == 1) { return f64_neg(ax); }
-    return ax;
-}
+fn f64_rem(x, y) { return f64_fmod(x, y); }
 
 # Round to the nearest integer with halves away from zero, as Rust's f64::round does
 # (2.5 -> 3, -2.5 -> -3). The stdlib f64_round rounds halves to even (2.5 -> 2), so use this
-# wherever the Rust called .round(). a - floor(a) is exact, so only true halves move up.
-# NaN and ±Inf pass through; a zero result is +0.0 (Rust keeps -0.0 for x in (-0.5, 0)).
+# wherever the Rust called .round(). NaN and ±Inf pass through; x in (-0.5, -0.0] gives -0.0.
+# The stdlib's f64_round_ties_away from 3.5.0.
 #must_use
-fn f64_round_half_away(x) {
-    var a = f64_abs(x);
-    var r = f64_floor(a);
-    var d = f64_sub(a, r);
-    if (f64_lt(f64_add(d, d), f64_from(1)) == 0) { r = f64_add(r, f64_from(1)); }
-    if (f64_lt(x, f64_from(0)) == 1) { return f64_neg(r); }
-    return r;
-}
+fn f64_round_half_away(x) { return f64_round_ties_away(x); }
 
 # Approximate equality within an absolute tolerance (tol is an f64 bit pattern).
 fn f64_approx_eq(a, b, tol) {
     if (f64_lt(f64_abs(f64_sub(a, b)), tol) == 1) { return 1; }
-    return 0;
-}
-
-# NaN detection: NaN is the only value not equal to itself.
-fn f64_is_nan(x) {
-    if (f64_eq(x, x) == 0) { return 1; }
     return 0;
 }
 
@@ -146,17 +62,12 @@ fn f64_is_inf(x) {
     return 0;
 }
 
-# 1 when x is neither NaN nor ±Inf (Rust's f64::is_finite), else 0.
-#must_use
-fn f64_is_finite(x) {
-    if ((x & 0x7FF0000000000000) == 0x7FF0000000000000) { return 0; }
-    return 1;
-}
-
-# Format an f64 as Rust's `{}` Display does, for error messages: the shortest digits
-# that round-trip, no trailing ".0" on an integral value ("61", "61.5", "-0"), and
-# "NaN" / "inf" / "-inf". One gap: bayan writes |x| >= 1e21 and |x| < 1e-6 in exponent
-# form ("1e21"), where Rust prints every digit. Returns a fresh Str ("" on OOM).
+# Format an f64 for an error message in the form of Rust's `{}` Display: no trailing ".0" on
+# an integral value ("61", "61.5", "-0"), and "NaN" / "inf" / "-inf". A finite value's text reads
+# back to the same f64. It differs from Rust's in two ways (ADR-011): bayan writes |x| >= 1e21
+# and |x| < 1e-6 in exponent form ("1e+21"), where Rust prints every digit, and it does not always
+# find the shortest digits or the closest last one ("791.3344688713551" for 791.334468871355).
+# Returns a fresh Str ("" on OOM).
 #must_use
 fn sk_f64_display(x) {
     if (f64_is_nan(x) == 1) { return str_from("NaN"); }

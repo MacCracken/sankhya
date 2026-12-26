@@ -332,4 +332,4 @@ bench_run_batch(b, &_b_katapayadi_devanagari, MBATCH, MROUNDS);
 vec_push(benches, b);
 
 bench_report_all(benches);
-syscall(60, 0);
+syscall(SYS_EXIT, 0);

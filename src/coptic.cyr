@@ -54,34 +54,35 @@ enum CopticMonth {
 }
 
 # COPTIC_MONTH_DAYS: [30 x12, 5] — common-year days per month (index 0..12).
-var _coptic_month_days = 0;
+var _coptic_month_days[13];
 var _coptic_month_days_done = 0;
 
-fn _build_coptic_month_days() {
-    var a = alloc(13 * 8);
+fn _fill_coptic_month_days() {
+    var a = &_coptic_month_days;
     var i = 0;
     while (i < 12) {
         store64(a + i * 8, 30);
         i = i + 1;
     }
     store64(a + 12 * 8, 5);
-    return a;
+    return 0;
 }
 
 # Common-year days in Coptic month idx (0 = Thout .. 12 = Nasie): 30 for months 0-11, 5 for
-# Nasie (6 in leap years; callers apply that). Lazily built raw table; idx is not bounds-checked.
+# Nasie (6 in leap years; callers apply that). A raw table, filled on first use; idx is not bounds-checked.
 #must_use
 fn coptic_month_days(idx) {
     if (_coptic_month_days_done == 0) {
-        _coptic_month_days = _build_coptic_month_days();
+        _fill_coptic_month_days();
         _coptic_month_days_done = 1;
     }
-    return load64(_coptic_month_days + idx * 8);
+    return load64(&_coptic_month_days + idx * 8);
 }
 
 # Month name table (serde identifier == Display string for every Coptic month,
 # so a single accessor serves both). Lazy singleton vec of Str.
 var _coptic_month_names = 0;
+var _coptic_month_names_room[3 + 3 * 13];
 var _coptic_month_names_done = 0;
 
 fn _build_coptic_month_names() {
@@ -103,11 +104,11 @@ fn _build_coptic_month_names() {
 }
 
 # Name Str of Coptic month idx (0 = Thout .. 12 = Nasie); serde identifier and Display string
-# alike. Shared cached Str from a lazily built vec: do not mutate. Aborts if idx is not 0-12.
+# alike. Shared cached Str from a lazily built vec: do not mutate. "?" if idx is not 0-12.
 #must_use
 fn coptic_month_name(idx) {
     if (_coptic_month_names_done == 0) {
-        _coptic_month_names = _build_coptic_month_names();
+        _coptic_month_names = _sk_keep_names(&_coptic_month_names_room, 13, _build_coptic_month_names());
         _coptic_month_names_done = 1;
     }
     return sk_name_at(_coptic_month_names, idx);

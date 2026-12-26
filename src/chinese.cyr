@@ -501,6 +501,7 @@ enum EarthlyBranch {
 
 # Display names for the 10 stems: "pinyin (CJK)".
 var _stem_disp = 0;
+var _stem_disp_room[3 + 3 * 10];
 var _stem_disp_done = 0;
 fn _build_stem_disp() {
     var v = vec_new();
@@ -518,7 +519,7 @@ fn _build_stem_disp() {
 }
 fn _stem_disp_table() {
     if (_stem_disp_done == 0) {
-        _stem_disp = _build_stem_disp();
+        _stem_disp = _sk_keep_names(&_stem_disp_room, 10, _build_stem_disp());
         _stem_disp_done = 1;
     }
     return _stem_disp;
@@ -526,6 +527,7 @@ fn _stem_disp_table() {
 
 # Debug names for the 10 stems ({:?} in Rust): variant identifiers.
 var _stem_dbg = 0;
+var _stem_dbg_room[3 + 3 * 10];
 var _stem_dbg_done = 0;
 fn _build_stem_dbg() {
     var v = vec_new();
@@ -543,7 +545,7 @@ fn _build_stem_dbg() {
 }
 fn _stem_dbg_table() {
     if (_stem_dbg_done == 0) {
-        _stem_dbg = _build_stem_dbg();
+        _stem_dbg = _sk_keep_names(&_stem_dbg_room, 10, _build_stem_dbg());
         _stem_dbg_done = 1;
     }
     return _stem_dbg;
@@ -551,6 +553,7 @@ fn _stem_dbg_table() {
 
 # Display names for the 12 branches: "pinyin (CJK)" (animal appended separately).
 var _branch_disp = 0;
+var _branch_disp_room[3 + 3 * 12];
 var _branch_disp_done = 0;
 fn _build_branch_disp() {
     var v = vec_new();
@@ -570,7 +573,7 @@ fn _build_branch_disp() {
 }
 fn _branch_disp_table() {
     if (_branch_disp_done == 0) {
-        _branch_disp = _build_branch_disp();
+        _branch_disp = _sk_keep_names(&_branch_disp_room, 12, _build_branch_disp());
         _branch_disp_done = 1;
     }
     return _branch_disp;
@@ -578,6 +581,7 @@ fn _branch_disp_table() {
 
 # Debug names for the 12 branches ({:?}).
 var _branch_dbg = 0;
+var _branch_dbg_room[3 + 3 * 12];
 var _branch_dbg_done = 0;
 fn _build_branch_dbg() {
     var v = vec_new();
@@ -597,7 +601,7 @@ fn _build_branch_dbg() {
 }
 fn _branch_dbg_table() {
     if (_branch_dbg_done == 0) {
-        _branch_dbg = _build_branch_dbg();
+        _branch_dbg = _sk_keep_names(&_branch_dbg_room, 12, _build_branch_dbg());
         _branch_dbg_done = 1;
     }
     return _branch_dbg;
@@ -605,6 +609,7 @@ fn _branch_dbg_table() {
 
 # Zodiac animal names for each branch.
 var _zodiac = 0;
+var _zodiac_room[3 + 3 * 12];
 var _zodiac_done = 0;
 fn _build_zodiac() {
     var v = vec_new();
@@ -624,7 +629,7 @@ fn _build_zodiac() {
 }
 fn _zodiac_table() {
     if (_zodiac_done == 0) {
-        _zodiac = _build_zodiac();
+        _zodiac = _sk_keep_names(&_zodiac_room, 12, _build_zodiac());
         _zodiac_done = 1;
     }
     return _zodiac;
@@ -733,6 +738,14 @@ fn _rod_heng(d) {
     return "?";
 }
 
+# varna's vertical counting-rod numerals, copied on first use.
+var _rod = 0;
+var _rod_room[3 + 6 * 9];
+fn _rod_signs() {
+    if (_rod == 0) { _rod = _sk_keep_signs(&_rod_room, 9, &numerals_chinese_rod_numerals); }
+    return _rod;
+}
+
 # Render a positive n in Unicode counting-rod numerals, alternating the two forms by place
 # value as the Sunzi Suanjing's rule has it (一縱十橫，百立千僵: units vertical, tens
 # horizontal, hundreds vertical, thousands horizontal, and so on). The vertical forms
@@ -750,7 +763,7 @@ fn to_unicode_rods(n) {
         return sk_fail(SKE_INVALID_BASE, str_from("negative number has no rod numeral representation"));
     }
 
-    var system = numerals_chinese_rod_numerals();
+    var signs = _rod_signs();
     var digits = vec_new();
     var remaining = n;
     var place = 0;
@@ -762,7 +775,7 @@ fn to_unicode_rods(n) {
         if (d != 0) {
             # Even places (units, hundreds, ...) are vertical; odd places horizontal.
             var ch = _rod_heng(d);
-            if ((place & 1) == 0) { ch = numerals_char_for(system, d); }
+            if ((place & 1) == 0) { ch = _sk_sign_for(signs, d); }
             if (ch != 0) { vec_push(digits, ch); }
         }
         remaining = remaining / 10;

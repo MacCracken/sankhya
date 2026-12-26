@@ -45,4 +45,5 @@ network I/O beyond stdout for test output.
   itihas's bundled hoosh client but are never called)
 - Minimal dependency surface — folded Cyrius stdlib (bayan, sakshi, math,
   ganita) plus git-tagged sibling deps (varna, itihas, avatara)
-- All data statically defined at compile time
+- All data is defined in the source. The tables built from it on first use are kept in static
+  storage, which neither `alloc_reset()` nor a caller's `alloc_push()` scope takes back

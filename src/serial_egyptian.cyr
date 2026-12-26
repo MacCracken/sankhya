@@ -1,5 +1,5 @@
 # serial_egyptian.cyr — JSON (de)serialization for the egyptian module, matching
-# Rust serde_json exactly for full round-trip parity.
+# Rust serde_json exactly for each of the 36 decans, with a full round trip.
 #
 # Self-contained: no include lines. Uses the shared sk_json_* helpers from
 # src/serial_util.cyr, the bayan value-tree API (folded stdlib), and the
@@ -14,7 +14,8 @@
 #     (0.0..350.0 in 10-degree steps), but they are still f64 in Rust, so the
 #     serialized form must match ryu's "N.0" shape — emitted here via the bayan
 #     value-tree float path (bayan_json_v_float_new + bayan_json_v_build), whose
-#     Grisu2 formatter produces the identical "N.0" text.
+#     Grisu2 formatter produces the identical "N.0" text. (A Decan made by hand can hold
+#     a longitude with a fraction; serial_util.cyr says how its text can differ.)
 #
 # No enums in egyptian, so no <Enum>_name / <Enum>_from_name are needed.
 #
@@ -27,8 +28,8 @@
 # Decan
 # ---------------------------------------------------------------------------
 
-# Serialize a Decan record to a JSON object string, byte-for-byte matching
-# serde_json (compact, no spaces, Rust field names, f64 with a decimal point).
+# Serialize a Decan record to a JSON object string in serde_json's form
+# (compact, no spaces, Rust field names, f64 with a decimal point).
 #must_use
 fn decan_to_json(p) {
     var sb = str_builder_new();

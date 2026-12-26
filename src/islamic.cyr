@@ -120,6 +120,7 @@ fn _islamic_debug(s) {
 # ---------------------------------------------------------------------------
 
 var _hm_name_vec = 0;
+var _hm_name_vec_room[3 + 3 * 12];
 var _hm_name_done = 0;
 
 fn _build_hm_names() {
@@ -140,14 +141,18 @@ fn _build_hm_names() {
 }
 
 # Serde/Debug identifier Str for HijriMonth i (0-11), no spaces, e.g. "RabiAlAwwal". Shared
-# cached Str from a lazily built vec: do not mutate. Aborts if i is not 0-11.
+# cached Str from a lazily built vec: do not mutate. "?" if i is not 0-11.
 #must_use
 fn hijri_month_name(i) {
-    if (_hm_name_done == 0) { _hm_name_vec = _build_hm_names(); _hm_name_done = 1; }
+    if (_hm_name_done == 0) {
+        _hm_name_vec = _sk_keep_names(&_hm_name_vec_room, 12, _build_hm_names());
+        _hm_name_done = 1;
+    }
     return sk_name_at(_hm_name_vec, i);
 }
 
 var _hm_disp_vec = 0;
+var _hm_disp_vec_room[3 + 3 * 12];
 var _hm_disp_done = 0;
 
 fn _build_hm_disp() {
@@ -171,7 +176,10 @@ fn _build_hm_disp() {
 # cached Str: do not mutate.
 #must_use
 fn hijri_month_display(i) {
-    if (_hm_disp_done == 0) { _hm_disp_vec = _build_hm_disp(); _hm_disp_done = 1; }
+    if (_hm_disp_done == 0) {
+        _hm_disp_vec = _sk_keep_names(&_hm_disp_vec_room, 12, _build_hm_disp());
+        _hm_disp_done = 1;
+    }
     return sk_name_at(_hm_disp_vec, i);
 }
 
@@ -186,11 +194,11 @@ fn hijri_month_to_str(m) {
 # Odd months have 30 days, even months 29 (Dhul Hijjah has 30 in leap years).
 # ---------------------------------------------------------------------------
 
-var _hmd_arr = 0;
+var _hmd_arr[12];
 var _hmd_done = 0;
 
-fn _build_hmd() {
-    var a = alloc(12 * 8);
+fn _fill_hmd() {
+    var a = &_hmd_arr;
     store64(a + 0 * 8, 30);
     store64(a + 1 * 8, 29);
     store64(a + 2 * 8, 30);
@@ -203,15 +211,15 @@ fn _build_hmd() {
     store64(a + 9 * 8, 29);
     store64(a + 10 * 8, 30);
     store64(a + 11 * 8, 29);
-    return a;
+    return 0;
 }
 
 # Common-year days in Hijri month idx (0-11): 30 for even idx (Muharram, Rabi al-Awwal, ..),
 # 29 for odd; Dhul Hijjah (11) has 30 in leap years, which callers apply. Raw table, unchecked.
 #must_use
 fn hijri_month_days(idx) {
-    if (_hmd_done == 0) { _hmd_arr = _build_hmd(); _hmd_done = 1; }
-    return load64(_hmd_arr + idx * 8);
+    if (_hmd_done == 0) { _fill_hmd(); _hmd_done = 1; }
+    return load64(&_hmd_arr + idx * 8);
 }
 
 # ---------------------------------------------------------------------------

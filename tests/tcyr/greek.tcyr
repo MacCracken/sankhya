@@ -38,12 +38,12 @@ fn main() {
 
     # ---- golden ratio value ----
     var expected = f64_div(f64_add(f64_from(1), f64_sqrt(f64_from(5))), f64_from(2));
-    var gr = f64_approx_eq(greek_phi(), expected, TOL_1E15);
+    var gr = sankhya_f64_approx_eq(greek_phi(), expected, TOL_1E15);
     ok(gr, "golden ratio PHI within 1e-15");
 
     # ---- fibonacci ratio converges to phi ----
     var fr = fibonacci_ratio(30);
-    var frc = f64_approx_eq(fr, greek_phi(), TOL_1E10);
+    var frc = sankhya_f64_approx_eq(fr, greek_phi(), TOL_1E10);
     ok(frc, "fibonacci_ratio(30) -> PHI within 1e-10");
     var fr0 = fibonacci_ratio(0);
     var fr0c = f64_eq(fr0, f64_from(1));
@@ -79,9 +79,9 @@ fn main() {
     ok(c1, "lower < pi");
     var c2 = f64_gt(upper, F64_PI);
     ok(c2, "upper > pi");
-    var c3 = f64_approx_eq(lower, F64_PI, TOL_1E6);
+    var c3 = sankhya_f64_approx_eq(lower, F64_PI, TOL_1E6);
     ok(c3, "lower within 1e-6 of pi");
-    var c4 = f64_approx_eq(upper, F64_PI, TOL_1E6);
+    var c4 = sankhya_f64_approx_eq(upper, F64_PI, TOL_1E6);
     ok(c4, "upper within 1e-6 of pi");
 
     # ---- antikythera ----

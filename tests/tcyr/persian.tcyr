@@ -64,7 +64,7 @@ fn main() {
     var r_t, r_v = persian_to_jdn(d);
     ok(is_ok(r_t), "epoch persian_to_jdn ok");
     var j = result_unwrap(r_t, r_v);
-    ok(f64_approx_eq(j, PERSIAN_EPOCH_JDN, TOL_EPS), "epoch jdn roundtrip");
+    ok(sankhya_f64_approx_eq(j, PERSIAN_EPOCH_JDN, TOL_EPS), "epoch jdn roundtrip");
 
     # ---- known_date_nowruz_1404 ----
     # 1 Farvardin 1404 AP = March 21 2025 = JDN 2460755.5
@@ -118,7 +118,7 @@ fn main() {
         var rr_t, rr_v = persian_to_jdn(dd);
         if (is_ok(rr_t) == 1) {
             var bk = result_unwrap(rr_t, rr_v);
-            if (f64_approx_eq(bk, jj, TOL_EPS) == 0) { rt_ok = 0; }
+            if (sankhya_f64_approx_eq(bk, jj, TOL_EPS) == 0) { rt_ok = 0; }
         }
         if (is_ok(rr_t) == 0) { rt_ok = 0; }
         off = off + 1;
@@ -136,7 +136,7 @@ fn main() {
     var first_1400 = result_unwrap(rfb_t, rfb_v);
     # (first_1400 - last_1399 - 1.0).abs() < EPSILON
     var diff = f64_sub(f64_sub(first_1400, last_1399), f64_from(1));
-    ok(f64_approx_eq(diff, f64_from(0), TOL_EPS), "leap boundary adjacency (1 day)");
+    ok(sankhya_f64_approx_eq(diff, f64_from(0), TOL_EPS), "leap boundary adjacency (1 day)");
 
     var db1 = jdn_to_persian(last_1399);
     assert_eq(pd_year(db1), 1399, "db1 year=1399");

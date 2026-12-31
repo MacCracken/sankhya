@@ -30,7 +30,7 @@ module's output should say which primary source it was checked against, and how.
 | `cyrius build src/main.cyr build/sankhya` | Build the smoke-test binary |
 | `CYRIUS_DCE=1 cyrius build src/main.cyr build/sankhya` | Build (dead-code-elimination optimized) |
 | `./build/sankhya` | Run the CLI smoke test |
-| `cyrius test tests/tcyr` | Run the full suite (37 `.tcyr` suites, 2,589 assertions) — expect `37 passed, 0 failed` |
+| `cyrius test tests/tcyr` | Run the full suite (38 `.tcyr` suites, 2,613 assertions) — expect `38 passed, 0 failed` |
 | `cyrius bench tests/sankhya.bcyr` | Run the 24 benchmarks |
 | `cyrius lint <file>` | Lint one file (CI lints every `src/*.cyr`) |
 | `cyrius fmt <file> --check` | Check formatting (`cyrius fmt <file>` rewrites in place) |
@@ -47,9 +47,9 @@ module's output should say which primary source it was checked against, and how.
   `coptic`, `persian`, `hebrew`, `aztec`, `astro`, `epoch`), the foundation
   (`error`, `util`, `f64_util`, `logging`), a per-module `serial_*.cyr` JSON
   layer, `lib.cyr` (the include-only aggregator), and `main.cyr` (smoke test)
-- `tests/tcyr/*.tcyr` — 37 test suites (per-module, serial round-trip,
+- `tests/tcyr/*.tcyr` — 38 test suites (per-module, serial round-trip,
   integration, adversarial/never-panic, malformed JSON, lazy init, kept tables and
-  numerals, usage examples); plus `tests/foundation.tcyr`
+  numerals, shared names, usage examples); plus `tests/foundation.tcyr`
 - `tests/sankhya.fcyr` — the fuzz harness (20,000 rounds)
 - `tests/sankhya.bcyr` — 24 benchmarks
 - `dist/sankhya.cyr` — the single-file bundle consumers include (built by
@@ -123,7 +123,7 @@ the roadmap's 3.7.x line, pending that Cyrius support.
 - Smoke test in `src/main.cyr` (run via `./build/sankhya`)
 - Benchmarks in `tests/sankhya.bcyr` (run via `cyrius bench tests/sankhya.bcyr`
   or `./scripts/bench-history.sh`)
-- Target: `37 passed, 0 failed`, `tests/foundation.tcyr` at 0 failed, and `fuzz: ok`
+- Target: `38 passed, 0 failed`, `tests/foundation.tcyr` at 0 failed, and `fuzz: ok`
 
 ## Commits
 

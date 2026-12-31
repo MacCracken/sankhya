@@ -8,7 +8,7 @@ historical calendars, and archaeoastronomy for AGNOS.
 - **Type**: Cyrius library (ported from Rust v2.0.0; the Rust source is in git at tag `2.0.0`)
 - **License**: GPL-3.0-only
 - **Compiler**: Cyrius 6.7.24 — pinned in `cyrius.cyml` `[package].cyrius`
-- **Version**: SemVer 3.5.0 — `VERSION` at the project root is the source of truth
+- **Version**: SemVer 3.5.1 — `VERSION` at the project root is the source of truth
   (`cyrius.cyml` derives it via `${file:VERSION}`); do not inline the number elsewhere
 - **Consumers**: hisab (higher mathematics, as an optional companion), and the wider AGNOS
   ecosystem needing historical/ancient computations, calendar systems, or archaeoastronomy
@@ -19,7 +19,7 @@ historical calendars, and archaeoastronomy for AGNOS.
 |--------|----------|
 | `error` | `SankhyaError` codes + `SkErr {code, msg}` record (message-preserving), `sk_fail`/`sk_result_code`, `sk_err_to_str` display text (JSON in `serial_error`) |
 | `util` | Euclidean `rem_euclid`/`div_euclid`/`int_abs`, string case helpers, `sk_vec_sort`, static storage for the tables kept between calls (`_sk_keep_*`) |
-| `f64_util` | `f64_rem`/`f64_floor_mod`/`f64_round_half_away`/`f64_approx_eq`, Display text for messages, shared `J2000_JDN`/`JULIAN_YEAR_DAYS` |
+| `f64_util` | `f64_rem`/`f64_floor_mod`/`sankhya_f64_round_half_away`/`sankhya_f64_approx_eq`, Display text for messages, shared `J2000_JDN`/`JULIAN_YEAR_DAYS` |
 | `mayan` | Vigesimal numbers, Long Count, Tzolkin, Haab, Calendar Round, Venus tables |
 | `babylonian` | Sexagesimal numbers, Saros cycle, reciprocals, Plimpton 322, Heron's sqrt |
 | `egyptian` | Unit fractions, doubling multiplication, division, stellar decans, Sothic cycle |

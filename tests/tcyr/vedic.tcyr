@@ -65,14 +65,14 @@ fn main() {
 
     # ---- sulba_diagonal_3_4_5 ----
     var d = sulba_diagonal(f64_from(3), f64_from(4));
-    ok(f64_approx_eq(d, f64_from(5), TOL_1E15), "sulba_diagonal(3,4)=5");
+    ok(sankhya_f64_approx_eq(d, f64_from(5), TOL_1E15), "sulba_diagonal(3,4)=5");
 
     # ---- sulba_sqrt2_accuracy ----
     var approx = sulba_sqrt2();
     var exp577 = f64_div(f64_from(577), f64_from(408));
-    ok(f64_approx_eq(approx, exp577, TOL_1E15), "sulba_sqrt2 == 577/408");
+    ok(sankhya_f64_approx_eq(approx, exp577, TOL_1E15), "sulba_sqrt2 == 577/408");
     var sqrt2 = f64_parse("1.4142135623730951");
-    ok(f64_approx_eq(approx, sqrt2, TOL_1E5), "sulba_sqrt2 within 1e-5 of SQRT_2");
+    ok(sankhya_f64_approx_eq(approx, sqrt2, TOL_1E5), "sulba_sqrt2 within 1e-5 of SQRT_2");
 
     # ---- katapayadi_roundtrip ----
     check(katapayadi_rt(0), 0, "katapayadi roundtrip 0");

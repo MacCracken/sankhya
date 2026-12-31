@@ -7,6 +7,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.5.1] — 2026-12-30
+
+**A program can have sankhya beside abaco and hisab.** Four names of sankhya's were defined in one of
+them, too. Each begins with sankhya now. No value changes. 38 suites: 2,613 assertions, plus 52 in
+`tests/foundation.tcyr`, 0 failed.
+
+### Changed
+
+- ⚠ **Four names have a prefix, and the old ones are gone:**
+
+  | Until 3.5.0 | From 3.5.1 | Also defined in |
+  |---|---|---|
+  | `mod_inverse(a, m, out)` | `sankhya_mod_inverse(a, m, out)` | abaco, as `mod_inverse(a, m)` |
+  | `f64_round_half_away(x)` | `sankhya_f64_round_half_away(x)` | abaco |
+  | `f64_approx_eq(a, b, tol)` | `sankhya_f64_approx_eq(a, b, tol)` | hisab |
+  | `EPSILON_F64` | `SANKHYA_EPSILON_F64` | hisab |
+
+  - **Why:** Cyrius has one namespace. For `mod_inverse` the number of parameters differs, and a
+    program with both bundles did not compile ("duplicate fn 'mod_inverse' disagrees about arity").
+    dhvani stands on abaco, so no program with sound could have sankhya. The other three gave a
+    warning each, and the later definition served the whole program: hisab's `f64_approx_eq` calls
+    two equal infinities equal, and sankhya's does not.
+  - **What a program has to do:** one that called one of the four through sankhya renames the call. If
+    it has neither abaco nor hisab, the compiler finds every one. If it has, a call of the old name
+    reaches theirs: for `mod_inverse` the compiler refuses the number of arguments, and the other
+    three are to be searched for. Where any rounding of halves away from zero will do, the standard
+    library's `f64_round_ties_away` is the same function.
+  - The old names could not stay as aliases, because they are what collides. No other repository of
+    this family called sankhya's (2026-12-30).
+- **`correlate` rounds the year with the standard library's `f64_round_ties_away`**, which is all that
+  sankhya's own function does. The same bits.
+
+### Added
+
+- **`tests/tcyr/shared_names.tcyr`** (22 assertions): sankhya in a program that defines the four names
+  itself, with other answers. It does not compile with 3.5.0's sources, and with any one of the other
+  three names put back it fails. It also checks `sankhya_mod_inverse` itself, up to a modulus of
+  2^63 − 1; only `chinese_remainder` had reached it before.
+- The real bundles were built into one program as well: hisab 3.6.2, varna 2.7.0, itihas 2.7.2,
+  avatara 2.17.1, sankhya and abaco 2.11.0, with abaco before sankhya and behind it. No name is
+  defined twice, and each function gives its own library's answer.
+
 ## [3.5.0] — 2026-12-24
 
 **What sankhya keeps between calls no longer sits on the heap, where the calling program could

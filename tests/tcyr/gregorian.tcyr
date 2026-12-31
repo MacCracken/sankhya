@@ -33,7 +33,7 @@ fn main() {
     var r0_t, r0_v = gregorian_to_jdn(d0);
     ok(is_ok(r0_t), "epoch to_jdn ok");
     var j0 = result_unwrap(r0_t, r0_v);
-    ok(f64_approx_eq(j0, GREGORIAN_EPOCH_JDN, TOL), "epoch jdn round-trips");
+    ok(sankhya_f64_approx_eq(j0, GREGORIAN_EPOCH_JDN, TOL), "epoch jdn round-trips");
 
     # ---- known_date_j2000: 2451545.0 -> 2000-01-01 ----
     var dj = jdn_to_gregorian(f64_from(2451545));
@@ -83,7 +83,7 @@ fn main() {
         if (is_ok(rmm_t) == 0) { mfail = mfail + 1; }
         if (is_ok(rmm_t) == 1) {
             var bm = result_unwrap(rmm_t, rmm_v);
-            if (f64_approx_eq(bm, jm, TOL) == 0) { mfail = mfail + 1; }
+            if (sankhya_f64_approx_eq(bm, jm, TOL) == 0) { mfail = mfail + 1; }
         }
         mi = mi + 1;
     }
@@ -100,7 +100,7 @@ fn main() {
         if (is_ok(ra_t) == 0) { afail = afail + 1; }
         if (is_ok(ra_t) == 1) {
             var ba = result_unwrap(ra_t, ra_v);
-            if (f64_approx_eq(ba, ja, TOL) == 0) { afail = afail + 1; }
+            if (sankhya_f64_approx_eq(ba, ja, TOL) == 0) { afail = afail + 1; }
         }
         ai = ai + 10000;
     }
@@ -117,7 +117,7 @@ fn main() {
         if (is_ok(rs_t) == 0) { sfail = sfail + 1; }
         if (is_ok(rs_t) == 1) {
             var bs = result_unwrap(rs_t, rs_v);
-            if (f64_approx_eq(bs, js, TOL) == 0) { sfail = sfail + 1; }
+            if (sankhya_f64_approx_eq(bs, js, TOL) == 0) { sfail = sfail + 1; }
         }
         si = si + 1;
     }
@@ -157,7 +157,7 @@ fn main() {
 
     # ---- extra: month name table + epoch accessor ----
     ok(str_eq_cstr(gregorian_month_name(GM_SEPTEMBER), "September"), "month name September");
-    ok(f64_approx_eq(gregorian_epoch_jdn(), GREGORIAN_EPOCH_JDN, TOL), "epoch accessor matches global");
+    ok(sankhya_f64_approx_eq(gregorian_epoch_jdn(), GREGORIAN_EPOCH_JDN, TOL), "epoch accessor matches global");
 
     # ---- logging init doesn't crash ----
     sankhya_log_init();

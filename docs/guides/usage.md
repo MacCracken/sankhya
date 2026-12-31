@@ -320,6 +320,6 @@ var same_err = sk_err_eq(d_v, result_unwrap(back_t, back_v));   # 1
 ## Testing & Benchmarks
 
 ```sh
-cyrius test tests/tcyr        # 37 suites -> "37 passed, 0 failed"
+cyrius test tests/tcyr        # 38 suites -> "38 passed, 0 failed"
 cyrius bench tests/sankhya.bcyr # 24 benchmarks
 ```

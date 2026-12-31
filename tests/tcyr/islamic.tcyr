@@ -14,7 +14,7 @@ fn roots_contains(v, target, tol) {
     var i = 0;
     while (i < n) {
         var rv = vec_get(v, i);
-        var close = f64_approx_eq(rv, target, tol);
+        var close = sankhya_f64_approx_eq(rv, target, tol);
         if (close == 1) { return 1; }
         i = i + 1;
     }
@@ -41,7 +41,7 @@ fn main() {
     var sol_lin = result_unwrap(r_lin_t, r_lin_v);
     var roots_lin = aljabr_sol_roots(sol_lin);
     assert_eq(vec_len(roots_lin), 1, "al_jabr_linear one root");
-    ok(f64_approx_eq(vec_get(roots_lin, 0), f64_from(3), TOL_1E10), "al_jabr_linear root=3");
+    ok(sankhya_f64_approx_eq(vec_get(roots_lin, 0), f64_from(3), TOL_1E10), "al_jabr_linear root=3");
 
     # al_jabr_squares_and_roots_equal_number: x^2 + 10x - 39 = 0 -> x = 3
     var r_sar_t, r_sar_v = solve_al_jabr(f64_from(1), f64_from(10), f64_neg(f64_from(39)));
@@ -72,7 +72,7 @@ fn main() {
     var r_cs_t, r_cs_v = complete_the_square(f64_from(10), f64_from(39));
     ok(is_ok(r_cs_t), "complete_the_square ok");
     var csq = result_unwrap(r_cs_t, r_cs_v);
-    ok(f64_approx_eq(csq_x(csq), f64_from(3), TOL_1E10), "complete_square x=3");
+    ok(sankhya_f64_approx_eq(csq_x(csq), f64_from(3), TOL_1E10), "complete_square x=3");
 
     # complete_square_negative_errors
     var r_csn1_t, r_csn1_v = complete_the_square(f64_neg(f64_from(1)), f64_from(5));

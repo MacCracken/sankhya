@@ -1,35 +1,35 @@
 # Benchmarks
 
-Latest: **2026-12-26T02:39:53Z** -- commit `99f61cd`
+Latest: **2026-12-31T06:53:50Z** -- commit `03a28b8`
 
-Tracking: `6.6.11@e8df3fa` (baseline) -> `7824a40` (mid) -> `99f61cd` (current)
+Tracking: `6.6.11@e8df3fa` (baseline) -> `e3fda98` (mid) -> `03a28b8` (current)
 
-| Benchmark | Baseline (`6.6.11@e8df3fa`) | Mid (`7824a40`) | Current (`99f61cd`) |
+| Benchmark | Baseline (`6.6.11@e8df3fa`) | Mid (`e3fda98`) | Current (`03a28b8`) |
 |-----------|------|------|------|
-| `mayan/long_count_conversion_1000` | 47.00 ns | 47.00 ns | 44.00 ns **-6%** |
-| `mayan/vigesimal_roundtrip_1000` | 125.0 ns | 131.0 ns +5% | 120.0 ns **-4%** |
-| `greek/sieve_10000` | 68114.0 ns | 68877.0 ns | 61499.0 ns **-10%** |
-| `greek/archimedes_pi_20` | 370.0 ns | 374.0 ns | 305.0 ns **-18%** |
-| `chinese/chinese_remainder_100` | 293.0 ns | 303.0 ns +3% | 234.0 ns **-20%** |
-| `egyptian/decompose_1000` | 131.0 ns | 133.0 ns | 127.0 ns **-3%** |
-| `babylonian/sqrt_convergence` | 301.0 ns | 300.0 ns | 250.0 ns **-17%** |
-| `vedic/nikhilam_multiply_100` | 32.00 ns | 33.00 ns +3% | 30.00 ns **-6%** |
-| `islamic/cubic_newton` | 2275.0 ns | 2302.0 ns | 1562.0 ns **-31%** |
-| `epoch/correlate` | 4200.0 ns | 2676.0 ns **-36%** | 2018.0 ns **-52%** |
-| `roman/roundtrip_3999` | 721.0 ns | 727.0 ns | 679.0 ns **-6%** |
-| `gregorian/jdn_roundtrip_1000` | 85.00 ns | 88.00 ns +4% | 78.00 ns **-8%** |
-| `hebrew/jdn_roundtrip_100` | 2548.0 ns | 1146.0 ns **-55%** | 895.0 ns **-65%** |
-| `persian/jdn_roundtrip_1000` | 507.0 ns | 518.0 ns | 519.0 ns |
-| `astro/precession_1000` | 558.0 ns | 568.0 ns | 411.0 ns **-26%** |
-| `epoch/convert_all_calendars` | 4459.0 ns | 3726.0 ns **-16%** | 2800.0 ns **-37%** |
-| `coptic/jdn_roundtrip` | 97.00 ns | 68.00 ns **-30%** | 59.00 ns **-39%** |
-| `aztec/calendar_round` | 51.00 ns | 50.00 ns | 44.00 ns **-14%** |
-| `serial/mcd_json_roundtrip` | -- | 146974.0 ns | 317761.0 ns |
-| `mayan/find_calendar_round_full` | -- | 3572.0 ns | 2145.0 ns |
-| `astro/heliacal_rising_sirius` | -- | 256406.0 ns | 184395.0 ns |
-| `babylonian/to_cuneiform` | -- | 746.0 ns | 686.0 ns |
-| `greek/isopsephy` | -- | 869.0 ns | 747.0 ns |
-| `vedic/katapayadi_devanagari` | -- | 1039.0 ns | 416.0 ns |
+| `mayan/long_count_conversion_1000` | 47.00 ns | 47.00 ns | 37.00 ns **-21%** |
+| `mayan/vigesimal_roundtrip_1000` | 125.0 ns | 127.0 ns | 97.00 ns **-22%** |
+| `greek/sieve_10000` | 68114.0 ns | 65916.0 ns **-3%** | 50374.0 ns **-26%** |
+| `greek/archimedes_pi_20` | 370.0 ns | 373.0 ns | 237.0 ns **-36%** |
+| `chinese/chinese_remainder_100` | 293.0 ns | 295.0 ns | 184.0 ns **-37%** |
+| `egyptian/decompose_1000` | 131.0 ns | 131.0 ns | 99.00 ns **-24%** |
+| `babylonian/sqrt_convergence` | 301.0 ns | 294.0 ns | 194.0 ns **-36%** |
+| `vedic/nikhilam_multiply_100` | 32.00 ns | 31.00 ns **-3%** | 25.00 ns **-22%** |
+| `islamic/cubic_newton` | 2275.0 ns | 2264.0 ns | 1217.0 ns **-47%** |
+| `epoch/correlate` | 4200.0 ns | 2618.0 ns **-38%** | 1657.0 ns **-61%** |
+| `roman/roundtrip_3999` | 721.0 ns | 691.0 ns **-4%** | 527.0 ns **-27%** |
+| `gregorian/jdn_roundtrip_1000` | 85.00 ns | 85.00 ns | 64.00 ns **-25%** |
+| `hebrew/jdn_roundtrip_100` | 2548.0 ns | 1125.0 ns **-56%** | 725.0 ns **-72%** |
+| `persian/jdn_roundtrip_1000` | 507.0 ns | 504.0 ns | 438.0 ns **-14%** |
+| `astro/precession_1000` | 558.0 ns | 589.0 ns +6% | 331.0 ns **-41%** |
+| `epoch/convert_all_calendars` | 4459.0 ns | 3764.0 ns **-16%** | 2331.0 ns **-48%** |
+| `coptic/jdn_roundtrip` | 97.00 ns | 69.00 ns **-29%** | 48.00 ns **-51%** |
+| `aztec/calendar_round` | 51.00 ns | 51.00 ns | 36.00 ns **-29%** |
+| `serial/mcd_json_roundtrip` | -- | 625514.0 ns | 256095.0 ns |
+| `mayan/find_calendar_round_full` | -- | 3393.0 ns | 1767.0 ns |
+| `astro/heliacal_rising_sirius` | -- | 256942.0 ns | 149138.0 ns |
+| `babylonian/to_cuneiform` | -- | 729.0 ns | 551.0 ns |
+| `greek/isopsephy` | -- | 827.0 ns | 615.0 ns |
+| `vedic/katapayadi_devanagari` | -- | 972.0 ns | 341.0 ns |
 
 ---
 

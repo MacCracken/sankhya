@@ -916,7 +916,7 @@ fn correlate(jdn) {
 
     # Historical context from itihas (always-on). approx_year = year.round() as i32, so
     # halves round away from zero (f64_round would take 2024.5 to 2024, not 2025).
-    var approx_year = f64_to(f64_round_half_away(year));
+    var approx_year = f64_to(f64_round_ties_away(year));
     var eras = eras_containing(approx_year);
     var civs = civs_active_at(approx_year);
     var events = events_at_year(approx_year);

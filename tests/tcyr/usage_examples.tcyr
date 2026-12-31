@@ -49,7 +49,8 @@ fn ex_babylonian() {
     var r_t, r_v = babylonian_sqrt(f64_from(2), 10);
     if (is_ok(r_t) == 1) {
         var sqrt2 = result_unwrap(r_t, r_v);   # f64 ~ 1.414213562373095
-        ok(f64_approx_eq(sqrt2, f64_parse("1.414213562373095"), f64_parse("0.000000000000001")), "usage: sqrt2");
+        ok(sankhya_f64_approx_eq(sqrt2, f64_parse("1.414213562373095"), f64_parse("0.000000000000001")),
+          "usage: sqrt2");
     }
     var sx = to_sexagesimal(3600);           # vec [1, 0, 0]
     assert_eq(vec_len(sx), 3, "usage: 3600 = 1;0;0");
@@ -74,7 +75,7 @@ fn ex_greek() {
     ok(f64_lt(lo, F64_PI) == 1 && f64_gt(hi, F64_PI) == 1, "usage: archimedes bounds bracket pi");
     var phi = greek_phi();                   # f64 ~ 1.618033988749895
     var ratio = fibonacci_ratio(40);         # f64 -> approaches phi
-    ok(f64_approx_eq(phi, ratio, f64_parse("0.000000000001")), "usage: fibonacci ratio -> phi");
+    ok(sankhya_f64_approx_eq(phi, ratio, f64_parse("0.000000000001")), "usage: fibonacci ratio -> phi");
     var gears = antikythera_gear_ratios();   # vec of named cycles
     ok(vec_len(gears) > 0, "usage: antikythera gears");
     return 0;
@@ -136,7 +137,8 @@ fn ex_vedic() {
     var enc = katapayadi_encode(314);        # "gha-ka-ga" (digits written in reverse)
     var k_t, k_v = katapayadi_decode(enc);   # Ok(314)
     var m_t, m_v = meru_prastara(6);         # Ok(6 rows); the last is [1, 5, 10, 10, 5, 1]
-    ok(f64_approx_eq(s2, f64_div(f64_from(577), f64_from(408)), f64_parse("0.000000000001")), "usage: sulba sqrt2");
+    ok(sankhya_f64_approx_eq(s2, f64_div(f64_from(577), f64_from(408)), f64_parse("0.000000000001")),
+      "usage: sulba sqrt2");
     ok(f64_eq(diag, f64_from(5)), "usage: 3-4-5 diagonal");
     assert_eq(nk_base(steps) * 1000 + nk_da(steps) * 10 + nk_db(steps), 100034, "usage: nikhilam base, complements");
     assert_eq(nk_cross(steps), 93, "usage: nikhilam cross 93");
@@ -195,7 +197,8 @@ fn ex_islamic() {
     ok(f64_eq(csq_x(sq), f64_from(3)), "usage: completed square x = 3");
     ok(f64_eq(csq_area(sq), f64_from(64)), "usage: completed square area 64");
     assert_eq(khres_type(kh), KCT_CUBE_AND_THING_EQUAL_NUMBER, "usage: Khayyam type");
-    ok(f64_approx_eq(vec_get(khres_roots(kh), 0), f64_from(2), f64_parse("0.000000001")), "usage: Khayyam root 2");
+    ok(sankhya_f64_approx_eq(vec_get(khres_roots(kh), 0), f64_from(2), f64_parse("0.000000001")),
+      "usage: Khayyam root 2");
     ok(str_eq_cstr(hijri_date_to_str(epoch), "1 Muharram 1 AH"), "usage: Hijri epoch");
     ok(str_eq_cstr(hijri_date_to_str(day), "3 Shawwal 1446 AH"), "usage: JDN 2460767.5 Hijri");
     assert_eq(leap, 0, "usage: 1446 AH not leap");
@@ -241,7 +244,7 @@ fn ex_convert() {
     assert_eq(vec_len(sages), 6, "usage: six traditions");
     var saros = cycle_period(CN_SAROS);      # f64 ~ 6585.32 days
     var metonic = cycle_period(CN_METONIC);  # f64 6939.75 days (19 Julian years)
-    ok(f64_approx_eq(saros, f64_parse("6585.32"), f64_parse("0.01")), "usage: Saros period");
+    ok(sankhya_f64_approx_eq(saros, f64_parse("6585.32"), f64_parse("0.01")), "usage: Saros period");
     ok(f64_eq(metonic, f64_parse("6939.75")), "usage: Metonic period");
     return 0;
 }

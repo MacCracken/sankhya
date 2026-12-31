@@ -27,7 +27,7 @@ fn main() {
     ok(str_eq_cstr(sk_str_lower(str_from("XyZ")), "xyz"), "sk_str_lower XyZ=xyz");
 
     # --- f64 helpers ---
-    ok(f64_approx_eq(f64_from(2), f64_from(2), EPSILON_F64), "approx_eq 2==2");
+    ok(sankhya_f64_approx_eq(f64_from(2), f64_from(2), SANKHYA_EPSILON_F64), "approx_eq 2==2");
     var nan = f64_div(f64_from(0), f64_from(0));
     ok(f64_is_nan(nan), "0/0 is NaN");
     var inf = f64_div(f64_from(1), f64_from(0));
@@ -55,20 +55,20 @@ fn main() {
     ok(str_eq_cstr(disp(SKE_OVERFLOW, ""), "overflow"), "display empty message");
     ok(str_eq_cstr(disp(42, "x"), "error: x"), "display unknown code");
 
-    # --- f64_round_half_away is Rust's f64::round (halves away from zero) ---
+    # --- sankhya_f64_round_half_away is Rust's f64::round (halves away from zero) ---
     var half = f64_div(f64_from(1), f64_from(2));
-    assert_eq(f64_to(f64_round_half_away(half)), 1, "round 0.5 = 1");
-    assert_eq(f64_to(f64_round_half_away(f64_parse("1.5"))), 2, "round 1.5 = 2");
-    assert_eq(f64_to(f64_round_half_away(f64_parse("2.5"))), 3, "round 2.5 = 3 (f64_round gives 2)");
-    assert_eq(f64_to(f64_round_half_away(f64_parse("2024.5"))), 2025, "round 2024.5 = 2025");
-    assert_eq(f64_to(f64_round_half_away(f64_parse("-2.5"))), 0 - 3, "round -2.5 = -3");
-    assert_eq(f64_to(f64_round_half_away(f64_parse("2.4999999999999996"))), 2, "round just below 2.5 = 2");
-    assert_eq(f64_to(f64_round_half_away(f64_parse("-0.4"))), 0, "round -0.4 = 0");
-    assert_eq(f64_round_half_away(f64_neg(half)), f64_neg(f64_from(1)), "round -0.5 = -1");
-    assert_eq(f64_round_half_away(f64_parse("-0.4")), 0x8000000000000000, "round -0.4 is -0.0, as in Rust");
-    assert_eq(f64_round_half_away(0x8000000000000000), 0x8000000000000000, "round -0.0 is -0.0");
-    ok(f64_is_nan(f64_round_half_away(nan)), "round NaN = NaN");
-    ok(f64_is_inf(f64_round_half_away(inf)), "round Inf = Inf");
+    assert_eq(f64_to(sankhya_f64_round_half_away(half)), 1, "round 0.5 = 1");
+    assert_eq(f64_to(sankhya_f64_round_half_away(f64_parse("1.5"))), 2, "round 1.5 = 2");
+    assert_eq(f64_to(sankhya_f64_round_half_away(f64_parse("2.5"))), 3, "round 2.5 = 3 (f64_round gives 2)");
+    assert_eq(f64_to(sankhya_f64_round_half_away(f64_parse("2024.5"))), 2025, "round 2024.5 = 2025");
+    assert_eq(f64_to(sankhya_f64_round_half_away(f64_parse("-2.5"))), 0 - 3, "round -2.5 = -3");
+    assert_eq(f64_to(sankhya_f64_round_half_away(f64_parse("2.4999999999999996"))), 2, "round just below 2.5 = 2");
+    assert_eq(f64_to(sankhya_f64_round_half_away(f64_parse("-0.4"))), 0, "round -0.4 = 0");
+    assert_eq(sankhya_f64_round_half_away(f64_neg(half)), f64_neg(f64_from(1)), "round -0.5 = -1");
+    assert_eq(sankhya_f64_round_half_away(f64_parse("-0.4")), 0x8000000000000000, "round -0.4 is -0.0, as in Rust");
+    assert_eq(sankhya_f64_round_half_away(0x8000000000000000), 0x8000000000000000, "round -0.0 is -0.0");
+    ok(f64_is_nan(sankhya_f64_round_half_away(nan)), "round NaN = NaN");
+    ok(f64_is_inf(sankhya_f64_round_half_away(inf)), "round Inf = Inf");
 
     # --- The two remainders: f64_rem truncates and is exact, f64_floor_mod floors and rounds ---
     var turn = f64_from(360);

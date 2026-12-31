@@ -146,7 +146,7 @@ fn main() {
     assert_eq(venus_phase(240), VP_SUPERIOR_CONJUNCTION, "venus 240 SuperiorConjunction");
     assert_eq(venus_phase(400), VP_EVENING_STAR, "venus 400 EveningStar");
     assert_eq(venus_phase(580), VP_INFERIOR_CONJUNCTION, "venus 580 InferiorConjunction");
-    ok(f64_approx_eq(venus_synodic_period(), f64_parse("583.92"), tol), "VENUS_SYNODIC_PERIOD=583.92");
+    ok(sankhya_f64_approx_eq(venus_synodic_period(), f64_parse("583.92"), tol), "VENUS_SYNODIC_PERIOD=583.92");
 
     # ---- find_calendar_round_at_creation ----
     var fcr0_t, fcr0_v = find_calendar_round(4, DS_AHAU, 8, HM_KUMKU, 0);

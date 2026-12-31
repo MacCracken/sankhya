@@ -114,7 +114,7 @@ fn main() {
     ok(is_ok(r2_t), "sqrt(2) ok");
     var s = result_unwrap(r2_t, r2_v);
     var sqrt2 = f64_parse("1.4142135623730951");
-    ok(f64_approx_eq(s, sqrt2, TOL_1E15), "sqrt(2) within 1e-15");
+    ok(sankhya_f64_approx_eq(s, sqrt2, TOL_1E15), "sqrt(2) within 1e-15");
 
     # ---- babylonian_sqrt error paths ----
     var rneg_t, rneg_v = babylonian_sqrt(f64_neg(f64_from(4)), 10);
@@ -129,7 +129,7 @@ fn main() {
     var j2000 = f64_from(2451545);
     var next = saros_cycle(j2000);
     var expected = f64_add(j2000, SAROS_DAYS);
-    ok(f64_approx_eq(next, expected, TOL_1E10), "saros_cycle within 1e-10");
+    ok(sankhya_f64_approx_eq(next, expected, TOL_1E10), "saros_cycle within 1e-10");
 
     # ---- babylonian_epoch_roundtrip ----
     var date = jdn_to_babylonian(BABYLONIAN_EPOCH_JDN);

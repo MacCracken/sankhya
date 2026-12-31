@@ -56,7 +56,7 @@ fn test_sequential(tol) {
         if (is_ok(r_t) == 0) { bad = bad + 1; }
         else {
             var back = result_unwrap(r_t, r_v);
-            if (f64_approx_eq(back, jdn, tol) == 0) { bad = bad + 1; }
+            if (sankhya_f64_approx_eq(back, jdn, tol) == 0) { bad = bad + 1; }
         }
     }
     return bad;
@@ -76,7 +76,7 @@ fn test_leap_boundary(tol) {
         if (is_ok(r_t) == 0) { bad = bad + 1; }
         else {
             var back = result_unwrap(r_t, r_v);
-            if (f64_approx_eq(back, rh, tol) == 0) { bad = bad + 1; }
+            if (sankhya_f64_approx_eq(back, rh, tol) == 0) { bad = bad + 1; }
         }
     }
     return bad;
@@ -124,7 +124,7 @@ fn main() {
     var er_t, er_v = hebrew_to_jdn(ed);
     ok(is_ok(er_t), "epoch to_jdn ok");
     var ejdn = result_unwrap(er_t, er_v);
-    ok(f64_approx_eq(ejdn, HEBREW_EPOCH_JDN, tol), "epoch jdn round-trips");
+    ok(sankhya_f64_approx_eq(ejdn, HEBREW_EPOCH_JDN, tol), "epoch jdn round-trips");
 
     # ---- known_date_passover_5785: 15 Nisan 5785 round-trips ----
     var pd = hebrewdate_new(5785, HM_NISAN, 15);

@@ -99,9 +99,9 @@ jobs:
           done
 
       - name: Unit tests
-        # 37 .tcyr suites under tests/tcyr (per-module, serial round-trip, malformed
-        # JSON, lazy init, kept tables, integration, adversarial/never-panic). The summary's
-        # last line must say "0 failed", and not as the end of "10 failed".
+        # 38 .tcyr suites under tests/tcyr (per-module, serial round-trip, malformed
+        # JSON, lazy init, kept tables, shared names, integration, adversarial/never-panic).
+        # The summary's last line must say "0 failed", and not as the end of "10 failed".
         run: |
           cyrius test tests/tcyr 2>&1 | tee /tmp/test_output
           grep -v '^[[:space:]]*$' /tmp/test_output | tail -1 | grep -qE "(^|[^0-9])0 failed"

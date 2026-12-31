@@ -1,6 +1,6 @@
 # Development Roadmap
 
-> **Current**: 3.5.0 | **Compiler**: cyrius 6.7.24 | The Rust→Cyrius port finished at 3.0.0
+> **Current**: 3.5.1 | **Compiler**: cyrius 6.7.24 | The Rust→Cyrius port finished at 3.0.0
 
 This is the open work, planned as release lines. Finished work is in
 [CHANGELOG.md](../../CHANGELOG.md), and the current numbers (lines, suites, assertions, benches)
@@ -14,7 +14,8 @@ are in [state.md](state.md).
   ADR when it changes established output.
 - **Shipped:** 3.5.0 opened the leaner-dependencies line and met its size goal, which cyrius
   6.7.21 made possible. What is left in every line waits on an upstream release, so none is
-  ready to go on.
+  ready to go on. 3.5.1 is a repair outside the lines: a program can have sankhya beside abaco
+  and hisab.
 
 | Line | Theme | Status |
 |------|-------|--------|
@@ -101,7 +102,7 @@ Every release passes these gates.
 
 | Gate | Command | Expected |
 |------|---------|----------|
-| Tests | `cyrius test tests/tcyr` | `37 passed, 0 failed` |
+| Tests | `cyrius test tests/tcyr` | `38 passed, 0 failed` |
 | Foundation | `cyrius build tests/foundation.tcyr build/f && ./build/f` | `0 failed` |
 | Fuzz | `cyrius build tests/sankhya.fcyr build/fz && ./build/fz` | `fuzz: ok` (20,000 rounds) |
 | Benchmarks | `./scripts/bench-history.sh` | 24 benches, appended to `bench-history.csv` and `benchmarks.md` |

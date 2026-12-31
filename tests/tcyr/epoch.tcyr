@@ -28,14 +28,14 @@ fn tol_init() {
 fn test_constants() {
     var lhs = GREAT_YEAR_DAYS;
     var rhs = f64_mul(GREAT_YEAR_YEARS, JULIAN_YEAR_DAYS);
-    ok(f64_approx_eq(lhs, rhs, TOL_001), "great_year_days consistent");
+    ok(sankhya_f64_approx_eq(lhs, rhs, TOL_001), "great_year_days consistent");
 
     var twelve = f64_mul(PRECESSIONAL_AGE_YEARS, f64_from(12));
-    ok(f64_approx_eq(twelve, GREAT_YEAR_YEARS, TOL_EPS), "twelve ages = great year");
+    ok(sankhya_f64_approx_eq(twelve, GREAT_YEAR_YEARS, TOL_EPS), "twelve ages = great year");
 
     # 12,800 cal BP counted from 1950 (3.3.3, ADR-012); it was counted from J2000.
     var expected = f64_sub(f64_parse("2433282.5"), f64_mul(f64_from(12800), JULIAN_YEAR_DAYS));
-    ok(f64_approx_eq(YOUNGER_DRYAS_JDN, expected, TOL_001), "younger_dryas_jdn value");
+    ok(sankhya_f64_approx_eq(YOUNGER_DRYAS_JDN, expected, TOL_001), "younger_dryas_jdn value");
     ok(f64_eq(YOUNGER_DRYAS_JDN, f64_parse("-2241917.5")), "younger_dryas_jdn = -2241917.5");
     ok(f64_eq(jdn_to_bp(YOUNGER_DRYAS_JDN), YOUNGER_DRYAS_BP), "the JDN and the BP name one instant");
     ok(f64_eq(bp_to_jdn(YOUNGER_DRYAS_BP), YOUNGER_DRYAS_JDN), "bp_to_jdn(YOUNGER_DRYAS_BP) is the anchor");
@@ -48,10 +48,10 @@ fn test_bp() {
     var bp = f64_from(12800);
     var jdn = bp_to_jdn(bp);
     var back = jdn_to_bp(jdn);
-    ok(f64_approx_eq(back, bp, TOL_1E10), "bp roundtrip");
+    ok(sankhya_f64_approx_eq(back, bp, TOL_1E10), "bp roundtrip");
 
     var jz = bp_to_jdn(f64_from(0));
-    ok(f64_approx_eq(jz, BP_REFERENCE_JDN, TOL_EPS), "bp zero is 1950");
+    ok(sankhya_f64_approx_eq(jz, BP_REFERENCE_JDN, TOL_EPS), "bp zero is 1950");
     return 0;
 }
 
@@ -73,7 +73,7 @@ fn test_julian_year() {
         var y = vec_get(years, i);
         var jdn = julian_year_to_jdn(y);
         var back = jdn_to_julian_year(jdn);
-        ok(f64_approx_eq(back, f64_from(y), TOL_001), "julian year roundtrip");
+        ok(sankhya_f64_approx_eq(back, f64_from(y), TOL_001), "julian year roundtrip");
         i = i + 1;
     }
     return 0;
@@ -155,8 +155,8 @@ fn test_sages() {
 # -- Cycle infrastructure --
 # Ported cycles cases from the Rust integration tests.
 fn test_cycles() {
-    ok(f64_approx_eq(cycle_period(CN_SAROS), SAROS_DAYS, TOL_EPS), "saros matches babylonian");
-    ok(f64_approx_eq(cycle_period(CN_SOTHIC), f64_from(SOTHIC_CYCLE_DAYS), TOL_EPS), "sothic matches egyptian");
+    ok(sankhya_f64_approx_eq(cycle_period(CN_SAROS), SAROS_DAYS, TOL_EPS), "saros matches babylonian");
+    ok(sankhya_f64_approx_eq(cycle_period(CN_SOTHIC), f64_from(SOTHIC_CYCLE_DAYS), TOL_EPS), "sothic matches egyptian");
 
     var cyv = vec_new();
     vec_push(cyv, CN_METONIC);
@@ -210,7 +210,7 @@ fn test_convert() {
     check(gd_month(rg1), GM_JANUARY, "greg month January");
     check(gd_day(rg1), 1, "greg day 1");
     var jexp = f64_add(f64_from(2451544), F64_HALF);
-    ok(f64_approx_eq(mcd_jdn(r1), jexp, TOL_EPS), "jdn = 2451544.5");
+    ok(sankhya_f64_approx_eq(mcd_jdn(r1), jexp, TOL_EPS), "jdn = 2451544.5");
 
     var h1 = hijri_date_new(1, HM_MUHARRAM, 1);
     var cvt2_t, cvt2_v = convert(caldate_hijri(h1));
@@ -245,13 +245,13 @@ fn test_convert() {
     var jorig = mcd_jdn(r5);
     var hj_t, hj_v = calendar_to_jdn(caldate_hebrew(mcd_hebrew(r5)));
     ok(is_ok(hj_t), "hebrew back ok");
-    ok(f64_approx_eq(result_unwrap(hj_t, hj_v), jorig, TOL_EPS), "hebrew roundtrip jdn");
+    ok(sankhya_f64_approx_eq(result_unwrap(hj_t, hj_v), jorig, TOL_EPS), "hebrew roundtrip jdn");
     var cj_t, cj_v = calendar_to_jdn(caldate_coptic(mcd_coptic(r5)));
     ok(is_ok(cj_t), "coptic back ok");
-    ok(f64_approx_eq(result_unwrap(cj_t, cj_v), jorig, TOL_EPS), "coptic roundtrip jdn");
+    ok(sankhya_f64_approx_eq(result_unwrap(cj_t, cj_v), jorig, TOL_EPS), "coptic roundtrip jdn");
     var pj_t, pj_v = calendar_to_jdn(caldate_persian(mcd_persian(r5)));
     ok(is_ok(pj_t), "persian back ok");
-    ok(f64_approx_eq(result_unwrap(pj_t, pj_v), jorig, TOL_EPS), "persian roundtrip jdn");
+    ok(sankhya_f64_approx_eq(result_unwrap(pj_t, pj_v), jorig, TOL_EPS), "persian roundtrip jdn");
 
     var gbad = gregorian_date_new(2025, GM_FEBRUARY, 30);
     var cvtbad_t, cvtbad_v = convert(caldate_gregorian(gbad));

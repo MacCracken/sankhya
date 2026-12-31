@@ -101,7 +101,8 @@ fn test_heliacal_records() {
     ok(f64_eq(star_pm_ra(99), f64_from(0)), "no proper motion for an unknown code");
     var at_epoch = star_position_at(SN_SIRIUS, J2000_JDN);
     var tiny = f64_parse("0.000000001");
-    ok(f64_approx_eq(cc_dec_degrees(at_epoch), cc_dec_degrees(star_j2000(SN_SIRIUS)), tiny), "no motion at J2000");
+    ok(sankhya_f64_approx_eq(cc_dec_degrees(at_epoch), cc_dec_degrees(star_j2000(SN_SIRIUS)), tiny),
+      "no motion at J2000");
     var j239 = f64_parse("1634328.0");
     var moved = star_position_at(SN_SIRIUS, j239);
     var fixed = precess_coordinates(star_j2000(SN_SIRIUS), J2000_JDN, j239);
@@ -128,22 +129,22 @@ fn main() {
     var deg = f64_from(45);
     var rad = degrees_to_radians(deg);
     var degback = radians_to_degrees(rad);
-    ok(f64_approx_eq(degback, deg, TOL_1E12), "deg/rad roundtrip");
+    ok(sankhya_f64_approx_eq(degback, deg, TOL_1E12), "deg/rad roundtrip");
 
     var hours = f64_from(6);
     var hback = degrees_to_hours(hours_to_degrees(hours));
-    ok(f64_approx_eq(hback, hours, TOL_1E12), "hours/deg roundtrip");
+    ok(sankhya_f64_approx_eq(hback, hours, TOL_1E12), "hours/deg roundtrip");
 
     # -- Obliquity --
     var eps = obliquity_of_ecliptic(J2000_JDN);
-    ok(f64_approx_eq(eps, f64_parse("23.4393"), TOL_001), "obliquity at J2000 ~23.4393");
+    ok(sankhya_f64_approx_eq(eps, f64_parse("23.4393"), TOL_001), "obliquity at J2000 ~23.4393");
 
     # -- Coordinate conversions --
     var orig = celestial_new(f64_parse("6.752"), f64_parse("-16.716"));
     var ecl = equatorial_to_ecliptic(orig, J2000_JDN);
     var back = ecliptic_to_equatorial(ecl, J2000_JDN);
-    ok(f64_approx_eq(cc_ra_hours(back), f64_parse("6.752"), TOL_01), "eq/ecl RA roundtrip <0.01");
-    ok(f64_approx_eq(cc_dec_degrees(back), f64_parse("-16.716"), TOL_01), "eq/ecl Dec roundtrip <0.01");
+    ok(sankhya_f64_approx_eq(cc_ra_hours(back), f64_parse("6.752"), TOL_01), "eq/ecl RA roundtrip <0.01");
+    ok(sankhya_f64_approx_eq(cc_dec_degrees(back), f64_parse("-16.716"), TOL_01), "eq/ecl Dec roundtrip <0.01");
 
     # -- Display --
     var dispc = celestial_new(f64_parse("6.752"), f64_parse("-16.716"));
@@ -154,8 +155,8 @@ fn main() {
     # -- Star catalog --
     var sir = star(SN_SIRIUS);
     ok(str_eq_cstr(star_name(sir), "Sirius"), "sirius name = Sirius");
-    ok(f64_approx_eq(star_ra_j2000(sir), f64_parse("6.752"), TOL_01), "sirius ra ~6.752");
-    ok(f64_approx_eq(star_dec_j2000(sir), f64_parse("-16.716"), TOL_01), "sirius dec ~-16.716");
+    ok(sankhya_f64_approx_eq(star_ra_j2000(sir), f64_parse("6.752"), TOL_01), "sirius ra ~6.752");
+    ok(sankhya_f64_approx_eq(star_dec_j2000(sir), f64_parse("-16.716"), TOL_01), "sirius dec ~-16.716");
     var sir_magneg = f64_lt(star_visual_magnitude(sir), f64_from(0));
     ok(sir_magneg, "sirius mag < 0");
 
@@ -175,14 +176,14 @@ fn main() {
 
     var vcoord = star_j2000(SN_VEGA);
     var vs = star(SN_VEGA);
-    ok(f64_approx_eq(cc_ra_hours(vcoord), star_ra_j2000(vs), TOL_SMALL), "star_j2000 ra matches catalog");
-    ok(f64_approx_eq(cc_dec_degrees(vcoord), star_dec_j2000(vs), TOL_SMALL), "star_j2000 dec matches catalog");
+    ok(sankhya_f64_approx_eq(cc_ra_hours(vcoord), star_ra_j2000(vs), TOL_SMALL), "star_j2000 ra matches catalog");
+    ok(sankhya_f64_approx_eq(cc_dec_degrees(vcoord), star_dec_j2000(vs), TOL_SMALL), "star_j2000 dec matches catalog");
 
     # -- Precession --
     var porig = star_j2000(SN_POLARIS);
     var pprec = precess_coordinates(porig, J2000_JDN, J2000_JDN);
-    ok(f64_approx_eq(cc_ra_hours(pprec), cc_ra_hours(porig), TOL_001), "precess identity RA");
-    ok(f64_approx_eq(cc_dec_degrees(pprec), cc_dec_degrees(porig), TOL_001), "precess identity Dec");
+    ok(sankhya_f64_approx_eq(cc_ra_hours(pprec), cc_ra_hours(porig), TOL_001), "precess identity RA");
+    ok(sankhya_f64_approx_eq(cc_dec_degrees(pprec), cc_dec_degrees(porig), TOL_001), "precess identity Dec");
 
     var jdn_thuban = f64_sub(J2000_JDN, f64_mul(f64_from(4800), JULIAN_YEAR_DAYS));
     var thpos = star_position_at(SN_THUBAN, jdn_thuban);
@@ -198,12 +199,12 @@ fn main() {
     var jdn_3000 = f64_sub(J2000_JDN, f64_mul(f64_from(3000), JULIAN_YEAR_DAYS));
     var fwd = precess_coordinates(sorig, J2000_JDN, jdn_3000);
     var bk = precess_coordinates(fwd, jdn_3000, J2000_JDN);
-    ok(f64_approx_eq(cc_ra_hours(bk), cc_ra_hours(sorig), TOL_1), "precession roundtrip RA <0.1");
-    ok(f64_approx_eq(cc_dec_degrees(bk), cc_dec_degrees(sorig), TOL_1), "precession roundtrip Dec <0.1");
+    ok(sankhya_f64_approx_eq(cc_ra_hours(bk), cc_ra_hours(sorig), TOL_1), "precession roundtrip RA <0.1");
+    ok(sankhya_f64_approx_eq(cc_dec_degrees(bk), cc_dec_degrees(sorig), TOL_1), "precession roundtrip Dec <0.1");
 
     # -- Solar position --
     var slon = solar_longitude(J2000_JDN);
-    ok(f64_approx_eq(slon, f64_from(280), f64_from(5)), "solar longitude at J2000 ~280");
+    ok(sankhya_f64_approx_eq(slon, f64_from(280), f64_from(5)), "solar longitude at J2000 ~280");
 
     var dec_summer = solar_declination(f64_from(2451720));
     var ds_gt = f64_gt(dec_summer, f64_from(20));
@@ -228,7 +229,7 @@ fn main() {
 
     # -- Solstice azimuth --
     var st_az = solstice_sunrise_azimuth(f64_parse("51.18"), 1);
-    ok(f64_approx_eq(st_az, f64_from(50), f64_from(5)), "stonehenge solstice azimuth ~50");
+    ok(sankhya_f64_approx_eq(st_az, f64_from(50), f64_from(5)), "stonehenge solstice azimuth ~50");
 
     var eq_az = solstice_sunrise_azimuth(f64_from(30), 0);
     var eq_gt = f64_gt(eq_az, f64_from(90));
@@ -275,28 +276,28 @@ fn main() {
     var hz_lst = local_sidereal_time(hz_jd, f64_from(0));
     var hz_coord = celestial_new(f64_sub(hz_lst, f64_from(2)), f64_from(20));
     var hz = equatorial_to_horizontal(hz_coord, hz_jd, f64_from(40), f64_from(0));
-    ok(f64_approx_eq(hc_azimuth(hz), f64_parse("240.938807"), f64_parse("0.000001")), "azimuth 240.938807");
-    ok(f64_approx_eq(hc_altitude(hz), f64_parse("57.485080"), f64_parse("0.000001")), "altitude 57.485080");
+    ok(sankhya_f64_approx_eq(hc_azimuth(hz), f64_parse("240.938807"), f64_parse("0.000001")), "azimuth 240.938807");
+    ok(sankhya_f64_approx_eq(hc_altitude(hz), f64_parse("57.485080"), f64_parse("0.000001")), "altitude 57.485080");
     # Due south on the meridian (H = 0) is azimuth 180 for a star south of the zenith.
     var mer = equatorial_to_horizontal(celestial_new(hz_lst, f64_from(0)), hz_jd, f64_from(40), f64_from(0));
-    ok(f64_approx_eq(hc_azimuth(mer), f64_from(180), f64_parse("0.0000001")), "meridian azimuth 180");
+    ok(sankhya_f64_approx_eq(hc_azimuth(mer), f64_from(180), f64_parse("0.0000001")), "meridian azimuth 180");
     # ADR-008: Meeus 21.2 precession, against an independent Python evaluation.
     var bce3000 = f64_sub(f64_from(2451545), f64_mul(f64_from(5000), f64_parse("365.25")));
     var sp = precess_coordinates(star_j2000(SN_SIRIUS), f64_from(2451545), bce3000);
-    ok(f64_approx_eq(cc_ra_hours(sp), f64_parse("3.1141777633"), t9), "Sirius RA at 3000 BCE (Meeus 21.2)");
-    ok(f64_approx_eq(cc_dec_degrees(sp), f64_parse("-24.3482282405"), t9), "Sirius dec at 3000 BCE");
+    ok(sankhya_f64_approx_eq(cc_ra_hours(sp), f64_parse("3.1141777633"), t9), "Sirius RA at 3000 BCE (Meeus 21.2)");
+    ok(sankhya_f64_approx_eq(cc_dec_degrees(sp), f64_parse("-24.3482282405"), t9), "Sirius dec at 3000 BCE");
     var tp = precess_coordinates(star_j2000(SN_THUBAN), f64_from(2451545), bce3000);
-    ok(f64_approx_eq(cc_dec_degrees(tp), f64_parse("88.7864969677"), t9), "Thuban near the pole at 3000 BCE");
+    ok(sankhya_f64_approx_eq(cc_dec_degrees(tp), f64_parse("88.7864969677"), t9), "Thuban near the pole at 3000 BCE");
     var ce3000 = f64_add(f64_from(2451545), f64_mul(f64_from(1000), f64_parse("365.25")));
     var pp = precess_coordinates(star_j2000(SN_POLARIS), f64_from(2451545), ce3000);
-    ok(f64_approx_eq(cc_ra_hours(pp), f64_parse("12.0385289921"), t9), "Polaris RA at 3000 CE");
-    ok(f64_approx_eq(cc_dec_degrees(pp), f64_parse("84.9558238162"), t9), "Polaris dec at 3000 CE");
+    ok(sankhya_f64_approx_eq(cc_ra_hours(pp), f64_parse("12.0385289921"), t9), "Polaris RA at 3000 CE");
+    ok(sankhya_f64_approx_eq(cc_dec_degrees(pp), f64_parse("84.9558238162"), t9), "Polaris dec at 3000 CE");
     # From a non-J2000 epoch (the T terms the Rust had wrong).
     var from_e = f64_sub(f64_from(2451545), f64_mul(f64_from(2000), f64_parse("365.25")));
     var to_e = f64_sub(f64_from(2451545), f64_mul(f64_from(3000), f64_parse("365.25")));
     var sq = precess_coordinates(star_j2000(SN_SIRIUS), from_e, to_e);
-    ok(f64_approx_eq(cc_ra_hours(sq), f64_parse("6.0200703200"), t9), "precession with T != 0: RA");
-    ok(f64_approx_eq(cc_dec_degrees(sq), f64_parse("-16.1500648563"), t9), "precession with T != 0: dec");
+    ok(sankhya_f64_approx_eq(cc_ra_hours(sq), f64_parse("6.0200703200"), t9), "precession with T != 0: RA");
+    ok(sankhya_f64_approx_eq(cc_dec_degrees(sq), f64_parse("-16.1500648563"), t9), "precession with T != 0: dec");
     # ADR-008: heliacal rising is the morning side. Sirius from 30 N after J2000 rises in
     # July-August 2000 (the Rust found 6 June, the evening side, near heliacal setting).
     var hr_t, hr_v = heliacal_rising(SN_SIRIUS, f64_from(2451545), f64_from(30), f64_parse("31.2"));

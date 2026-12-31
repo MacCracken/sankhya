@@ -39,7 +39,7 @@ fn main() {
     check(vec_get(res, 1), 6, "2/3 second denom = 6");
     var sum = f64_add(f64_div(f64_from(1), f64_from(2)), f64_div(f64_from(1), f64_from(6)));
     var twothirds = f64_div(f64_from(2), f64_from(3));
-    ok(f64_approx_eq(sum, twothirds, TOL_1E15), "1/2 + 1/6 ~ 2/3");
+    ok(sankhya_f64_approx_eq(sum, twothirds, TOL_1E15), "1/2 + 1/6 ~ 2/3");
 
     # ---- decompose 1/5 -> [5] ----
     var dr2_t, dr2_v = decompose(1, 5);
@@ -83,15 +83,15 @@ fn main() {
     ok(str_eq_cstr(decan_name(sp20), "Sopdet"), "sopdet name = Sopdet");
 
     # ---- sothic drift ----
-    ok(f64_approx_eq(sothic_drift(0), f64_from(0), TOL_1E15), "drift(0) = 0");
-    ok(f64_approx_eq(sothic_drift(4), f64_from(1), TOL_1E15), "drift(4) = 1 day");
-    ok(f64_approx_eq(sothic_drift(1461), f64_from(0), TOL_1E15), "drift(1461) resets to 0");
+    ok(sankhya_f64_approx_eq(sothic_drift(0), f64_from(0), TOL_1E15), "drift(0) = 0");
+    ok(sankhya_f64_approx_eq(sothic_drift(4), f64_from(1), TOL_1E15), "drift(4) = 1 day");
+    ok(sankhya_f64_approx_eq(sothic_drift(1461), f64_from(0), TOL_1E15), "drift(1461) resets to 0");
 
     # ---- sothic position at Censorinus epoch ----
     var pos = sothic_position(CENSORINUS_EPOCH_JDN);
     check(sothicpos_cycle(pos), 0, "sothic cycle = 0 at epoch");
     check(sothicpos_year(pos), 0, "sothic year = 0 at epoch");
-    ok(f64_approx_eq(sothicpos_drift(pos), f64_from(0), TOL_1E15), "sothic drift = 0 at epoch");
+    ok(sankhya_f64_approx_eq(sothicpos_drift(pos), f64_from(0), TOL_1E15), "sothic drift = 0 at epoch");
 
     # ---- sothic cycle days consistency: 365 * 1461 = 533265 ----
     check(365 * SOTHIC_CYCLE_CIVIL_YEARS, SOTHIC_CYCLE_DAYS, "365 * 1461 = 533265");

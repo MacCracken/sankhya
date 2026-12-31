@@ -186,7 +186,7 @@ fn test_egyptian() {
     var dgood = 1;
     if (is_ok(rdf_t) == 1) {
         var tgt = f64_div(f64_from(5), f64_from(121));
-        dgood = f64_approx_eq(frac_sum(result_unwrap(rdf_t, rdf_v)), tgt, TOL_1E8);
+        dgood = sankhya_f64_approx_eq(frac_sum(result_unwrap(rdf_t, rdf_v)), tgt, TOL_1E8);
     }
     ok(dgood, "decompose(5,121) sum within 1e-8");
 
@@ -422,7 +422,7 @@ fn test_islamic() {
 # ==============================================================================
 # Return 1 if bp survives a bp_to_jdn / jdn_to_bp round trip within tol, else 0.
 fn bp_roundtrip_ok(bp, tol) {
-    return f64_approx_eq(jdn_to_bp(bp_to_jdn(bp)), bp, tol);
+    return sankhya_f64_approx_eq(jdn_to_bp(bp_to_jdn(bp)), bp, tol);
 }
 # Return 1 if vernal_point_longitude(jdn) lies in [0, 360), else 0.
 fn vpl_ok(jdn) {

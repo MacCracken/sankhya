@@ -157,8 +157,9 @@ fn _mulmod(a, b, m) {
 # Modular multiplicative inverse of a mod m via extended Euclid. Returns 1 and
 # writes the inverse to *out if gcd(a,m)==1; returns 0 (no inverse) otherwise.
 # Exact for 0 <= a < m < 2^63: every Bezout coefficient stays within +-m.
+# mod_inverse until 3.5.1: abaco has one of its own, with two parameters.
 #must_use
-fn mod_inverse(a, m, out) {
+fn sankhya_mod_inverse(a, m, out) {
     if (m == 1) { store64(out, 0); return 1; }
 
     var old_r = a;
@@ -297,7 +298,7 @@ fn chinese_remainder(pairs, out) {
         if (limbs == 0) { m_mod = big_m % modulus; }
         else { m_mod = _crt_limbs_mod(limbs, modulus); }
         var inv = 0;
-        if (mod_inverse(m_mod, modulus, &inv) == 0) { return 0; }
+        if (sankhya_mod_inverse(m_mod, modulus, &inv) == 0) { return 0; }
         var diff = r - (a % modulus);
         if (diff < 0) { diff = diff + modulus; }
         var t = _mulmod(diff, inv, modulus);

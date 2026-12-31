@@ -31,7 +31,7 @@ fn main() {
     var r0_t, r0_v = coptic_to_jdn(d0);
     ok(is_ok(r0_t), "epoch to_jdn ok");
     var j0 = result_unwrap(r0_t, r0_v);
-    ok(f64_approx_eq(j0, epoch, TOL), "epoch jdn round-trips");
+    ok(sankhya_f64_approx_eq(j0, epoch, TOL), "epoch jdn round-trips");
 
     # ---- known_date_cross_check: JDN 2460564.5 = 1 Thout 1741 AM ----
     var jknown = f64_add(f64_from(2460564), HALF);
@@ -88,7 +88,7 @@ fn main() {
             seq_fail = seq_fail + 1;
         } else {
             var back = result_unwrap(res_t, res_v);
-            if (f64_approx_eq(back, jdn, TOL) == 0) { seq_fail = seq_fail + 1; }
+            if (sankhya_f64_approx_eq(back, jdn, TOL) == 0) { seq_fail = seq_fail + 1; }
         }
         offset = offset + 1;
     }
@@ -105,7 +105,7 @@ fn main() {
             wide_fail = wide_fail + 1;
         } else {
             var wback = result_unwrap(wres_t, wres_v);
-            if (f64_approx_eq(wback, wjdn, TOL) == 0) { wide_fail = wide_fail + 1; }
+            if (sankhya_f64_approx_eq(wback, wjdn, TOL) == 0) { wide_fail = wide_fail + 1; }
         }
         ji = ji + 7777;
     }

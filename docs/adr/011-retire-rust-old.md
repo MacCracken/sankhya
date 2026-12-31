@@ -47,7 +47,8 @@ accepted in 3.3.1, this paragraph said that ported behaviour must match the Rust
   compiled and checked by `usage_examples.tcyr`.
 - **Fixed:** `correlate` rounded the Julian year with the stdlib `f64_round`, which rounds
   halves to even, so the context year at an exact n.5 year differed from the Rust's
-  `year.round()`. The new `f64_round_half_away` is Rust's `f64::round`.
+  `year.round()`. The new `f64_round_half_away` is Rust's `f64::round`
+  (`sankhya_f64_round_half_away` from 3.5.1).
 - **Restored tests:**
   - the `[0, 360)` range check on `precessional_age(f64::MAX / 2)`;
   - the lengths of `reciprocal(3)` and `reciprocal(4)`.

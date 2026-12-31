@@ -142,7 +142,7 @@ fn test_mayan_cycles() {
     ok(haab_eq(haab_from_days(0), haab_from_days(365)), "Haab 365-day cycle");
 
     # venus_synodic_period ~ 583.92; 584*5 == 365*8
-    ok(f64_approx_eq(venus_synodic_period(), f64_parse("583.92"), TOL_001), "VENUS_SYNODIC_PERIOD ~ 583.92");
+    ok(sankhya_f64_approx_eq(venus_synodic_period(), f64_parse("583.92"), TOL_001), "VENUS_SYNODIC_PERIOD ~ 583.92");
     assert_eq(584 * 5, 365 * 8, "584*5 == 365*8");
     # venus phases sum to 584
     assert_eq(236 + 90 + 250 + 8, 584, "venus phases sum to 584");
@@ -166,7 +166,7 @@ fn sqrt_check(n, tol) {
     if (is_ok(r_t) == 0) { return 0; }
     var got = result_unwrap(r_t, r_v);
     var exp = f64_sqrt(f64_from(n));
-    return f64_approx_eq(got, exp, tol);
+    return sankhya_f64_approx_eq(got, exp, tol);
 }
 
 # Ported Babylonian cases from the Rust integration tests.
@@ -192,7 +192,7 @@ fn test_babylonian() {
     # sqrt2_herons_method: within 1e-15
     var r2_t, r2_v = babylonian_sqrt(f64_from(2), 10);
     ok(is_ok(r2_t), "sqrt(2) ok");
-    ok(f64_approx_eq(result_unwrap(r2_t, r2_v), SQRT2, TOL_1E15), "Heron sqrt(2) within 1e-15");
+    ok(sankhya_f64_approx_eq(result_unwrap(r2_t, r2_v), SQRT2, TOL_1E15), "Heron sqrt(2) within 1e-15");
 
     # sqrt_perfect_squares: within 1e-12
     ok(sqrt_check(4, TOL_1E12), "sqrt(4) within 1e-12");
@@ -246,13 +246,13 @@ fn test_egyptian() {
     assert_eq(vec_get(res, 0), 2, "2/3[0]=2");
     assert_eq(vec_get(res, 1), 6, "2/3[1]=6");
     var twothirds = f64_div(f64_from(2), f64_from(3));
-    ok(f64_approx_eq(unit_frac_sum(res), twothirds, TOL_1E15), "2/3 sum within 1e-15");
+    ok(sankhya_f64_approx_eq(unit_frac_sum(res), twothirds, TOL_1E15), "2/3 sum within 1e-15");
 
     # decompose_various: 3/7 sum ~ 3/7 within 1e-10
     var dr2_t, dr2_v = decompose(3, 7);
     ok(is_ok(dr2_t), "decompose 3/7 ok");
     var threesev = f64_div(f64_from(3), f64_from(7));
-    ok(f64_approx_eq(unit_frac_sum(result_unwrap(dr2_t, dr2_v)), threesev, TOL_1E10), "3/7 sum within 1e-10");
+    ok(sankhya_f64_approx_eq(unit_frac_sum(result_unwrap(dr2_t, dr2_v)), threesev, TOL_1E10), "3/7 sum within 1e-10");
 
     # egyptian_multiply
     assert_eq(egyptian_multiply(12, 13), 156, "12*13=156");
@@ -267,7 +267,7 @@ fn test_egyptian() {
     var rec = result_unwrap(dv_t, dv_v);
     assert_eq(egydiv_quotient(rec), 3, "10/3 quotient 3");
     var onethird = f64_div(f64_from(1), f64_from(3));
-    ok(f64_approx_eq(unit_frac_sum(egydiv_fractions(rec)), onethird, TOL_1E15), "10/3 remainder ~ 1/3");
+    ok(sankhya_f64_approx_eq(unit_frac_sum(egydiv_fractions(rec)), onethird, TOL_1E15), "10/3 remainder ~ 1/3");
 
     # decans_count: 36 decans, number i+1, longitude i*10
     var decs = all_decans();
@@ -277,7 +277,7 @@ fn test_egyptian() {
     while (i < 36) {
         var dc = vec_get(decs, i);
         if (decan_number(dc) != i + 1) { bad = bad + 1; }
-        if (f64_approx_eq(decan_longitude(dc), f64_from(i * 10), TOL_1E10) == 0) { bad = bad + 1; }
+        if (sankhya_f64_approx_eq(decan_longitude(dc), f64_from(i * 10), TOL_1E10) == 0) { bad = bad + 1; }
         i = i + 1;
     }
     assert_eq(bad, 0, "each decan number/longitude correct");
@@ -291,8 +291,8 @@ fn test_vedic() {
     # sulba_sqrt2_baudhayana: == 577/408 within 1e-15, ~ SQRT_2 within 1e-5
     var approx = sulba_sqrt2();
     var exp577 = f64_div(f64_from(577), f64_from(408));
-    ok(f64_approx_eq(approx, exp577, TOL_1E15), "sulba_sqrt2 == 577/408");
-    ok(f64_approx_eq(approx, SQRT2, TOL_1E5), "sulba_sqrt2 within 1e-5 of SQRT_2");
+    ok(sankhya_f64_approx_eq(approx, exp577, TOL_1E15), "sulba_sqrt2 == 577/408");
+    ok(sankhya_f64_approx_eq(approx, SQRT2, TOL_1E5), "sulba_sqrt2 within 1e-5 of SQRT_2");
 
     # meru_prastara_matches_pascal (5 rows)
     var mr_t, mr_v = meru_prastara(5);
@@ -327,8 +327,9 @@ fn test_vedic() {
     assert_eq(sumbad, 0, "meru row i sums to 2^i");
 
     # sulba_diagonal: 3-4-5 within 1e-15, 5-12-13 within 1e-10
-    ok(f64_approx_eq(sulba_diagonal(f64_from(3), f64_from(4)), f64_from(5), TOL_1E15), "sulba_diagonal(3,4)=5");
-    ok(f64_approx_eq(sulba_diagonal(f64_from(5), f64_from(12)), f64_from(13), TOL_1E10), "sulba_diagonal(5,12)=13");
+    ok(sankhya_f64_approx_eq(sulba_diagonal(f64_from(3), f64_from(4)), f64_from(5), TOL_1E15), "sulba_diagonal(3,4)=5");
+    ok(sankhya_f64_approx_eq(sulba_diagonal(f64_from(5), f64_from(12)), f64_from(13), TOL_1E10),
+      "sulba_diagonal(5,12)=13");
 
     # katapayadi_roundtrip
     var vals = vec_new();
@@ -431,9 +432,9 @@ fn test_greek() {
 
     # archimedes_pi_initial (hexagon): lower=3, upper=2*sqrt(3)
     var lo0, up0 = archimedes_pi(0);
-    ok(f64_approx_eq(lo0, f64_from(3), TOL_1E10), "archimedes(0) lower=3");
+    ok(sankhya_f64_approx_eq(lo0, f64_from(3), TOL_1E10), "archimedes(0) lower=3");
     var upexp = f64_mul(f64_from(2), f64_sqrt(f64_from(3)));
-    ok(f64_approx_eq(up0, upexp, TOL_1E10), "archimedes(0) upper=2*sqrt(3)");
+    ok(sankhya_f64_approx_eq(up0, upexp, TOL_1E10), "archimedes(0) upper=2*sqrt(3)");
 
     # gcd
     assert_eq(greek_gcd(48, 18), 6, "gcd(48,18)=6");
@@ -448,10 +449,10 @@ fn test_greek() {
 
     # golden_ratio: PHI == (1+sqrt5)/2 within 1e-15
     var expected = f64_div(f64_add(f64_from(1), f64_sqrt(f64_from(5))), f64_from(2));
-    ok(f64_approx_eq(greek_phi(), expected, TOL_1E15), "golden ratio within 1e-15");
+    ok(sankhya_f64_approx_eq(greek_phi(), expected, TOL_1E15), "golden ratio within 1e-15");
 
     # fibonacci_ratio_converges: ratio(40) ~ PHI within 1e-10
-    ok(f64_approx_eq(fibonacci_ratio(40), greek_phi(), TOL_1E10), "fibonacci_ratio(40) ~ PHI");
+    ok(sankhya_f64_approx_eq(fibonacci_ratio(40), greek_phi(), TOL_1E10), "fibonacci_ratio(40) ~ PHI");
 
     # antikythera_metonic_cycle: gear_teeth 235
     var ratios = antikythera_gear_ratios();
@@ -667,7 +668,7 @@ fn greg_rt_fail() {
         var date = jdn_to_gregorian(jdn);
         var r_t, r_v = gregorian_to_jdn(date);
         if (is_ok(r_t) == 0) { fail = fail + 1; }
-        else { if (f64_approx_eq(result_unwrap(r_t, r_v), jdn, TOL_JDN) == 0) { fail = fail + 1; } }
+        else { if (sankhya_f64_approx_eq(result_unwrap(r_t, r_v), jdn, TOL_JDN) == 0) { fail = fail + 1; } }
         d = d + 7;
     }
     return fail;
@@ -697,7 +698,7 @@ fn coptic_rt_fail(epoch) {
         var date = jdn_to_coptic(jdn);
         var r_t, r_v = coptic_to_jdn(date);
         if (is_ok(r_t) == 0) { fail = fail + 1; }
-        else { if (f64_approx_eq(result_unwrap(r_t, r_v), jdn, TOL_JDN) == 0) { fail = fail + 1; } }
+        else { if (sankhya_f64_approx_eq(result_unwrap(r_t, r_v), jdn, TOL_JDN) == 0) { fail = fail + 1; } }
         d = d + 1;
     }
     return fail;
@@ -720,7 +721,7 @@ fn persian_rt_fail(start) {
         var date = jdn_to_persian(jdn);
         var r_t, r_v = persian_to_jdn(date);
         if (is_ok(r_t) == 0) { fail = fail + 1; }
-        else { if (f64_approx_eq(result_unwrap(r_t, r_v), jdn, TOL_JDN) == 0) { fail = fail + 1; } }
+        else { if (sankhya_f64_approx_eq(result_unwrap(r_t, r_v), jdn, TOL_JDN) == 0) { fail = fail + 1; } }
         d = d + 1;
     }
     return fail;
@@ -744,7 +745,7 @@ fn hebrew_rt_fail(start) {
         var date = jdn_to_hebrew(jdn);
         var r_t, r_v = hebrew_to_jdn(date);
         if (is_ok(r_t) == 0) { fail = fail + 1; }
-        else { if (f64_approx_eq(result_unwrap(r_t, r_v), jdn, TOL_JDN) == 0) { fail = fail + 1; } }
+        else { if (sankhya_f64_approx_eq(result_unwrap(r_t, r_v), jdn, TOL_JDN) == 0) { fail = fail + 1; } }
         d = d + 1;
     }
     return fail;
@@ -782,15 +783,15 @@ fn test_crosscal() {
 
     var rh_t, rh_v = hebrew_to_jdn(hebrew);
     ok(is_ok(rh_t), "hebrew_to_jdn ok");
-    ok(f64_approx_eq(result_unwrap(rh_t, rh_v), jdn, TOL_JDN), "hebrew roundtrip JDN");
+    ok(sankhya_f64_approx_eq(result_unwrap(rh_t, rh_v), jdn, TOL_JDN), "hebrew roundtrip JDN");
 
     var rc_t, rc_v = coptic_to_jdn(coptic);
     ok(is_ok(rc_t), "coptic_to_jdn ok");
-    ok(f64_approx_eq(result_unwrap(rc_t, rc_v), jdn, TOL_JDN), "coptic roundtrip JDN");
+    ok(sankhya_f64_approx_eq(result_unwrap(rc_t, rc_v), jdn, TOL_JDN), "coptic roundtrip JDN");
 
     var rp_t, rp_v = persian_to_jdn(persian);
     ok(is_ok(rp_t), "persian_to_jdn ok");
-    ok(f64_approx_eq(result_unwrap(rp_t, rp_v), jdn, TOL_JDN), "persian roundtrip JDN");
+    ok(sankhya_f64_approx_eq(result_unwrap(rp_t, rp_v), jdn, TOL_JDN), "persian roundtrip JDN");
     return 0;
 }
 
@@ -812,7 +813,7 @@ fn test_convert_api() {
     # Hebrew roundtrip through convert
     var hj_t, hj_v = calendar_to_jdn(caldate_hebrew(mcd_hebrew(result)));
     ok(is_ok(hj_t), "hebrew calendar_to_jdn ok");
-    ok(f64_approx_eq(result_unwrap(hj_t, hj_v), mcd_jdn(result), TOL_JDN), "convert hebrew roundtrip JDN");
+    ok(sankhya_f64_approx_eq(result_unwrap(hj_t, hj_v), mcd_jdn(result), TOL_JDN), "convert hebrew roundtrip JDN");
     return 0;
 }
 
@@ -869,8 +870,8 @@ fn test_astro() {
     var orig = celestial_new(f64_from(12), f64_from(30));
     var ecl = equatorial_to_ecliptic(orig, J2000_JDN);
     var back = ecliptic_to_equatorial(ecl, J2000_JDN);
-    ok(f64_approx_eq(cc_ra_hours(back), f64_from(12), TOL_001), "coord roundtrip RA");
-    ok(f64_approx_eq(cc_dec_degrees(back), f64_from(30), TOL_001), "coord roundtrip Dec");
+    ok(sankhya_f64_approx_eq(cc_ra_hours(back), f64_from(12), TOL_001), "coord roundtrip RA");
+    ok(sankhya_f64_approx_eq(cc_dec_degrees(back), f64_from(30), TOL_001), "coord roundtrip Dec");
 
     # stonehenge_alignment: non-empty
     var results = monument_alignment(f64_parse("51.18"), f64_from(51), J2000_JDN, f64_from(5));

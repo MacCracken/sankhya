@@ -45,7 +45,7 @@ sankhya/
 │   └── serial_chinese.cyr       serial_persian.cyr   serial_epoch.cyr
 │
 ├── tests/
-│   ├── tcyr/                    — 37 .tcyr suites (cyrius test tests/tcyr)
+│   ├── tcyr/                    — 38 .tcyr suites (cyrius test tests/tcyr)
 │   ├── foundation.tcyr          — foundation assertions
 │   ├── sankhya.fcyr             — fuzz harness, 20,000 rounds
 │   └── sankhya.bcyr             — 24-benchmark suite (cyrius bench tests/sankhya.bcyr)
